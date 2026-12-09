@@ -46,6 +46,7 @@ object AppLanguage {
         LanguageOption("ja", "日本語"),
         LanguageOption("pt-BR", "Português (Brasil)"),
         LanguageOption("vi", "Tiếng Việt"),
+        LanguageOption("ar", "العربية"),
     )
 
     private val tags = options.map { it.tag }
