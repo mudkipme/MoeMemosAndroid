@@ -203,4 +203,12 @@
     <string name="sync_resource_failed">Failed to sync resource</string>
     <string name="sync_delete_resource_failed">Failed to delete resource on server</string>
     <string name="attachment_upload_failed">Failed to upload one or more attachments during sync</string>
+
+    <!-- Quick memo overlay -->
+    <string name="quick_memo">Quick memo</string>
+    <string name="quick_memo_placeholder">Edit your memo…</string>
+    <string name="quick_memo_saved">Saved to Memos</string>
+    <string name="quick_memo_save_failed">Failed to save memo</string>
+    <string name="quick_memo_sign_in_prompt">Sign in or add an account in Moe Memos to save quick memos.</string>
+    <string name="quick_memo_open_app">Open Moe Memos</string>
 </resources>

@@ -55,6 +55,22 @@
         </activity>
 
         <activity
+            android:name=".QuickMemoActivity"
+            android:label="@string/quick_memo"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.MoeMemos.QuickMemo">
+            <intent-filter android:label="@string/quick_memo">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <activity
             android:name=".ui.media.MediaViewerActivity"
             android:exported="false"
             android:theme="@style/Theme.MoeMemos.MediaViewer" />
