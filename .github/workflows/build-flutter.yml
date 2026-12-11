@@ -36,9 +36,11 @@ jobs:
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-      - run: >-
-          sdkmanager 'platforms;android-34' 'platforms;android-35' 'platforms;android-36'
-          'build-tools;36.0.0' 'cmake;3.22.1' 'ndk;28.2.13676358'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: >-
+            platform-tools platforms;android-34 platforms;android-35 platforms;android-36
+            build-tools;36.0.0 cmake;3.22.1 ndk;28.2.13676358
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze --no-pub
       - run: flutter test --no-pub
@@ -109,7 +111,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    if: ${{ startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/codex/flutter-release-ci' }}
     needs: [android, ios]
     runs-on: ubuntu-latest
     permissions:
@@ -127,19 +129,21 @@ jobs:
         with:
           name: moe-memos-flutter-ipa
           path: flutter_app/release-assets
-      - name: Publish assets to GitHub Releases
+      - name: Verify and name the release assets
+        id: assets
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
+          package_version="$(awk '/^version:/ { print $2 }' pubspec.yaml)"
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            RELEASE_TAG="v${package_version%%+*}"
+          fi
           version="${RELEASE_TAG#v}"
           if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$ ]]; then
             echo "Expected a tag like v1.0.0 or v1.0.0-beta.1" >&2
             exit 1
           fi
-          package_version="$(awk '/^version:/ { print $2 }' pubspec.yaml)"
           if [[ "${package_version%%+*}" != "$version" ]]; then
             echo "Release tag must match the version in flutter_app/pubspec.yaml" >&2
             exit 1
@@ -151,9 +155,20 @@ jobs:
           mv moe-memos-unsigned.ipa "$ipa"
           sha256sum "$apk" "$ipa" > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+      - name: Publish assets to GitHub Releases
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        working-directory: flutter_app/release-assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.assets.outputs.version }}
+        run: |
+          set -euo pipefail
           flags=()
-          if [[ "$version" == *-* ]]; then
+          if [[ "$VERSION" == *-* ]]; then
             flags+=(--prerelease --latest=false)
           fi
-          gh release create "$RELEASE_TAG" "$apk" "$ipa" SHA256SUMS.txt \
+          gh release create "$RELEASE_TAG" "MoeMemos-${VERSION}.apk" "MoeMemos-${VERSION}-unsigned.ipa" SHA256SUMS.txt \
             --verify-tag "${flags[@]}" --title "Moe Memos Flutter $RELEASE_TAG" --generate-notes
