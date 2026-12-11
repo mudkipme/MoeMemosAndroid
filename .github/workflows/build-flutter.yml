@@ -11,7 +11,7 @@ on:
 
 concurrency:
   group: flutter-build-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: ${{ github.ref == 'refs/heads/codex/flutter-release-ci' }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
 
 permissions:
   contents: read
@@ -120,7 +120,7 @@ jobs:
         run: rm -f -- "$RUNNER_TEMP/moe-memos-release.keystore"
 
   ios:
-    runs-on: macos-26
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
