@@ -45,7 +45,8 @@ jobs:
       - run: flutter analyze --no-pub
       - run: flutter test --no-pub
       - name: Prepare Android release signing
-        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        id: signing
+        if: ${{ startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/codex/flutter-release-ci' }}
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
@@ -53,6 +54,10 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
         run: |
           set -euo pipefail
+          if [[ -z "$ANDROID_KEYSTORE_BASE64$STORE_PASSWORD$KEY_ALIAS$KEY_PASSWORD" ]]; then
+            echo "::notice::Android release signing is unconfigured. The APK uses the runner's debug certificate."
+            exit 0
+          fi
           : "${ANDROID_KEYSTORE_BASE64:?Missing ANDROID_KEYSTORE_BASE64}"
           : "${STORE_PASSWORD:?Missing ANDROID_SIGNING_STORE_PASSWORD}"
           : "${KEY_ALIAS:?Missing ANDROID_SIGNING_KEY_ALIAS}"
@@ -61,11 +66,12 @@ jobs:
           umask 077
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
           printf 'ANDROID_SIGNING_STORE_FILE=%s\n' "$keystore" >> "$GITHUB_ENV"
+          printf 'configured=true\n' >> "$GITHUB_OUTPUT"
       - name: Build APK
         env:
-          ANDROID_SIGNING_STORE_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.ANDROID_SIGNING_STORE_PASSWORD || '' }}
-          ANDROID_SIGNING_KEY_ALIAS: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.ANDROID_SIGNING_KEY_ALIAS || '' }}
-          ANDROID_SIGNING_KEY_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.ANDROID_SIGNING_KEY_PASSWORD || '' }}
+          ANDROID_SIGNING_STORE_PASSWORD: ${{ steps.signing.outputs.configured == 'true' && secrets.ANDROID_SIGNING_STORE_PASSWORD || '' }}
+          ANDROID_SIGNING_KEY_ALIAS: ${{ steps.signing.outputs.configured == 'true' && secrets.ANDROID_SIGNING_KEY_ALIAS || '' }}
+          ANDROID_SIGNING_KEY_PASSWORD: ${{ steps.signing.outputs.configured == 'true' && secrets.ANDROID_SIGNING_KEY_PASSWORD || '' }}
         run: flutter build apk --release --no-pub
       - name: Verify APK signature
         run: '"$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose build/app/outputs/flutter-apk/app-release.apk'
@@ -75,7 +81,7 @@ jobs:
           path: flutter_app/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
       - name: Clean up release keystore
-        if: ${{ always() && startsWith(github.ref, 'refs/tags/v') }}
+        if: ${{ always() && steps.signing.outputs.configured == 'true' }}
         run: rm -f -- "$RUNNER_TEMP/moe-memos-release.keystore"
 
   ios:
