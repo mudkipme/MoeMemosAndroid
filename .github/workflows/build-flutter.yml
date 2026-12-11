@@ -11,7 +11,7 @@ on:
 
 concurrency:
   group: flutter-build-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref == 'refs/heads/codex/flutter-release-ci' }}
 
 permissions:
   contents: read
