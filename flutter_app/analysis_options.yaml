@@ -1,0 +1,9 @@
+analyzer:
+  errors:
+    # flutter_markdown_plus shares Material types from the Flutter SDK.
+    deprecated_member_use: ignore
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+include: package:flutter_lints/flutter.yaml

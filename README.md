@@ -39,6 +39,9 @@ Moe Memos is a third-party client for [✍️memos](https://github.com/usememos/
 
 Moe Memos tends to keep minimal and optimized for best native experience. The Android version is developed with Kotlin and Jetpack Compose.
 
+The [Flutter client](flutter_app/README.md) has its own Android and iOS projects.
+It can import local backups exported by the Kotlin app.
+
 Any contributions are greatly appreciated.
 
 ## License
