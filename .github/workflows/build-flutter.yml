@@ -11,7 +11,7 @@ on:
 
 concurrency:
   group: flutter-build-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref == 'refs/heads/codex/flutter-release-ci' }}
 
 permissions:
   contents: read
@@ -41,11 +41,38 @@ jobs:
           packages: >-
             platform-tools platforms;android-34 platforms;android-35 platforms;android-36
             build-tools;36.0.0 cmake;3.22.1 ndk;28.2.13676358
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Configure the Maven Central mirror
+        run: |
+          init_dir="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+          mkdir -p "$init_dir"
+          cat > "$init_dir/moe-memos-ci.gradle" <<'GRADLE'
+          def centralMirror = 'https://maven-central.storage-download.googleapis.com/maven2'
+          def replaceCentral = { repo ->
+              if (repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository &&
+                  repo.url?.host in ['repo.maven.apache.org', 'repo1.maven.org']) {
+                  repo.setUrl(centralMirror)
+              }
+          }
+          beforeSettings { settings ->
+              settings.pluginManagement.repositories {
+                  maven { url = uri(centralMirror) }
+                  gradlePluginPortal()
+                  all(replaceCentral)
+              }
+              settings.dependencyResolutionManagement.repositories.all(replaceCentral)
+          }
+          allprojects {
+              repositories.all(replaceCentral)
+              buildscript.repositories.all(replaceCentral)
+          }
+          GRADLE
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze --no-pub
       - run: flutter test --no-pub
       - name: Prepare Android release signing
-        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        id: signing
+        if: ${{ github.event_name != 'pull_request' }}
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
@@ -53,6 +80,10 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
         run: |
           set -euo pipefail
+          if [[ -z "$ANDROID_KEYSTORE_BASE64$STORE_PASSWORD$KEY_ALIAS$KEY_PASSWORD" ]]; then
+            echo "::notice::Android release signing is unconfigured. The APK uses the runner's debug certificate."
+            exit 0
+          fi
           : "${ANDROID_KEYSTORE_BASE64:?Missing ANDROID_KEYSTORE_BASE64}"
           : "${STORE_PASSWORD:?Missing ANDROID_SIGNING_STORE_PASSWORD}"
           : "${KEY_ALIAS:?Missing ANDROID_SIGNING_KEY_ALIAS}"
@@ -61,12 +92,22 @@ jobs:
           umask 077
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
           printf 'ANDROID_SIGNING_STORE_FILE=%s\n' "$keystore" >> "$GITHUB_ENV"
+          printf 'configured=true\n' >> "$GITHUB_OUTPUT"
       - name: Build APK
         env:
-          ANDROID_SIGNING_STORE_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.ANDROID_SIGNING_STORE_PASSWORD || '' }}
-          ANDROID_SIGNING_KEY_ALIAS: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.ANDROID_SIGNING_KEY_ALIAS || '' }}
-          ANDROID_SIGNING_KEY_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.ANDROID_SIGNING_KEY_PASSWORD || '' }}
-        run: flutter build apk --release --no-pub
+          ANDROID_SIGNING_STORE_PASSWORD: ${{ steps.signing.outputs.configured == 'true' && secrets.ANDROID_SIGNING_STORE_PASSWORD || '' }}
+          ANDROID_SIGNING_KEY_ALIAS: ${{ steps.signing.outputs.configured == 'true' && secrets.ANDROID_SIGNING_KEY_ALIAS || '' }}
+          ANDROID_SIGNING_KEY_PASSWORD: ${{ steps.signing.outputs.configured == 'true' && secrets.ANDROID_SIGNING_KEY_PASSWORD || '' }}
+        run: |
+          for attempt in 1 2 3; do
+            if flutter build apk --release --no-pub; then
+              exit 0
+            fi
+            if [[ "$attempt" -lt 3 ]]; then
+              sleep "$((15 * attempt))"
+            fi
+          done
+          exit 1
       - name: Verify APK signature
         run: '"$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose build/app/outputs/flutter-apk/app-release.apk'
       - uses: actions/upload-artifact@v4
@@ -75,7 +116,7 @@ jobs:
           path: flutter_app/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
       - name: Clean up release keystore
-        if: ${{ always() && startsWith(github.ref, 'refs/tags/v') }}
+        if: ${{ always() && steps.signing.outputs.configured == 'true' }}
         run: rm -f -- "$RUNNER_TEMP/moe-memos-release.keystore"
 
   ios:
@@ -111,7 +152,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: ${{ startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/codex/flutter-release-ci' }}
+    if: ${{ github.event_name != 'pull_request' }}
     needs: [android, ios]
     runs-on: ubuntu-latest
     permissions:
