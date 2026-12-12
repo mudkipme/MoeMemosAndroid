@@ -1,49 +1,34 @@
 # Moe Memos
 
-[![justforfunnoreally.dev badge](https://img.shields.io/badge/justforfunnoreally-dev-9ff)](https://justforfunnoreally.dev)
+Moe Memos 是一款面向 Android 和 iOS 的随手记应用。可以把笔记保存在设备上，也可以连接自托管的 Memos 服务器，在多台设备间同步。
 
-<img alt="Moe Memos" src="https://memos.moe/memos.png" width="160" height="160" />
+[下载最新版](https://github.com/bluarry/MoeMemosAndroid/releases/latest) · [构建与发版说明](flutter_app/README.md) · [上游英文说明](https://github.com/mudkipme/MoeMemosAndroid#readme)
 
-**Moe Memos** is an app to help you capture thoughts and ideas.
+## 功能
 
-You can use Moe Memos with either a self-hosted [✍️memos](https://github.com/usememos/memos) server or locally on your device (no server required).
+- **本地笔记与离线编辑**。打开应用即可使用本地笔记本。连接 Memos 后，离线修改会先保存到设备，恢复连接后可重试同步。
+- **Markdown 与待办**。编辑时可切换预览，支持标题、代码、链接、图片和文件附件。待办可在笔记中直接勾选。
+- **时间线、标签与搜索**。按时间浏览笔记，用 `#标签` 分类，搜索正文、标签或附件名。常用笔记可以置顶，暂时用不到的笔记可以归档，之后可恢复。
+- **写作活动热图**。从首页查看最近 28 天的记录，点选日期即可筛选当天的笔记。
+- **自托管 Memos**。使用服务器地址和访问令牌登录，支持切换账号、设置笔记可见范围，以及在「发现」页浏览服务器上可见的笔记。
+- **系统分享与显示**。Android 可从系统分享菜单接收文本、网页链接和文件，也支持从选中文本创建笔记。两端均可分享笔记文本，支持简体中文、英文和系统深色模式。
+- **本地备份**。通过 ZIP 导出和恢复本地笔记、附件及置顶、归档等状态，也可导入原 Kotlin 版导出的本地备份。
 
-**Note: Current Moe Memos version supports Memos 0.21.0, Memos 0.27.0 to 0.31.0, and Memos 26.10 to 26.11.3. Memos update may introduce breaking API changes. If you are using an unsupported version, it is recommended to use [Mortis](https://github.com/mudkipme/mortis) to convert the newer Memos API to the Memos 0.21.0 API and re-login in Moe Memos.**
+## 安装与使用
 
-## Installation
+| 平台 | 适用版本 | 安装包 |
+| --- | --- | --- |
+| Android | Android 7.0 及以上 | 下载 `MoeMemos-<版本>.apk` 后安装 |
+| iOS | iOS 15 及以上 | 下载 `MoeMemos-<版本>-unsigned.ipa`，自行签名后安装 |
 
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
-     alt="Get it on F-Droid"
-     height="80">](https://f-droid.org/packages/me.mudkip.moememos/)
-[<img src="https://play.google.com/intl/en_us/badges/images/generic/en-play-badge.png"
-     alt="Get it on Google Play"
-     height="80">](https://play.google.com/store/apps/details?id=me.mudkip.moememos)
+两个安装包及 `SHA256SUMS.txt` 均可在 GitHub Releases 下载。[发布页](https://github.com/bluarry/MoeMemosAndroid/releases)
 
-Or download and install the APK package from the [Releases section](https://github.com/mudkipme/MoeMemosAndroid/releases/latest).
+- **本地使用**。打开应用，点「新笔记」即可开始记录。
+- **连接服务器**。在 Memos 的账号设置中创建访问令牌，再到应用的「设置 → 连接 Memos 服务器」输入地址和令牌。客户端适配 Memos 0.21、0.27–0.31 及 26.10–26.11 系列所用的接口。
+- **从原版迁移**。两个 Android 版本可以并装。先在 Kotlin 版导出本地 ZIP 备份，再到 Flutter 版的「设置 → 本地备份 → 从 ZIP 导入」恢复。服务器笔记可通过重新连接同一账号同步。
 
-## Features
+## 项目来源
 
-- Write memos like tweeting to yourself
-- Use Moe Memos locally on your device (with backup and restore) or sync with your own ✍️memos server
-- Offline-first experience with automatic sync when you are back online
-- Material You design with dynamic themes and themed icon
-- Rich memo content: Markdown editor and renderer, images, non-image attachments, and to-do items
-- Organize and find memos with tags, pinning, and search
-- Home screen widget and share sheet integration (text, images, and webpages)
-- View your memo activity with a progress graph
-- Full privacy protection, no data collection
+本项目基于 [Moe Memos 安卓版](https://github.com/mudkipme/MoeMemosAndroid) 开发。跨平台客户端位于 [`flutter_app/`](flutter_app)，可以作为自托管 [Memos](https://github.com/usememos/memos) 的第三方客户端使用。
 
-Moe Memos is a third-party client for [✍️memos](https://github.com/usememos/memos) and both projects aren't affiliated with each other.
-
-## Development
-
-Moe Memos tends to keep minimal and optimized for best native experience. The Android version is developed with Kotlin and Jetpack Compose.
-
-The [Flutter client](flutter_app/README.md) has its own Android and iOS projects.
-It can import local backups exported by the Kotlin app.
-
-Any contributions are greatly appreciated.
-
-## License
-
-The Android version of Moe Memos is under [GPLv3](LICENSE).
+[GPLv3 许可证](LICENSE)
