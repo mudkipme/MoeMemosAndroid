@@ -18,6 +18,8 @@ class PickedAttachment {
   final String name, path;
 }
 
+enum NotebookTab { timeline, tags, archive, explore }
+
 class NotebookPreferences {
   const NotebookPreferences({
     this.autosave = false,
@@ -33,6 +35,7 @@ class Notebook extends ChangeNotifier {
   Notebook._(this._db, this.directory);
 
   static const local = 'local';
+  static const _navigationTabsKey = 'navigationTabs';
   static const _secrets = FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
   );
@@ -42,6 +45,8 @@ class Notebook extends ChangeNotifier {
   final Directory directory;
   String _scope = local;
   String get scope => _scope;
+  List<NotebookTab> _navigationTabs = NotebookTab.values;
+  List<NotebookTab> get navigationTabs => _navigationTabs;
   List<Memo> memos = [];
   List<Account> accounts = [];
   Account? get account =>
@@ -90,11 +95,15 @@ class Notebook extends ChangeNotifier {
     final notebook = Notebook._(db, directory);
     final settings = await db.query(
       'settings',
-      where: 'key = ?',
-      whereArgs: ['scope'],
+      where: 'key IN (?, ?)',
+      whereArgs: ['scope', _navigationTabsKey],
     );
+    final saved = {for (final row in settings) row['key']: row['value']};
+    final names = (saved[_navigationTabsKey] as String?)?.split(',') ?? [];
+    final tabs = NotebookTab.values.where((tab) => names.contains(tab.name));
+    if (tabs.isNotEmpty) notebook._navigationTabs = List.unmodifiable(tabs);
     await notebook._loadAccounts();
-    final wanted = settings.firstOrNull?['value'];
+    final wanted = saved['scope'];
     await notebook._activate(
       notebook.accounts.any((a) => a.id == wanted) ? wanted as String : local,
     );
@@ -219,6 +228,20 @@ class Notebook extends ChangeNotifier {
     preferences = value;
     notifyListeners();
   });
+
+  Future<void> setNavigationTabs(Iterable<NotebookTab> tabs) =>
+      _serial(() async {
+        final selection = NotebookTab.values.where(tabs.contains).toList();
+        if (selection.isEmpty) {
+          throw ArgumentError('At least one tab must remain visible');
+        }
+        await _db.insert('settings', {
+          'key': _navigationTabsKey,
+          'value': selection.map((tab) => tab.name).join(','),
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+        _navigationTabs = List.unmodifiable(selection);
+        notifyListeners();
+      });
 
   Future<void> switchTo(String scope) async {
     await _serial(() => _activate(scope));

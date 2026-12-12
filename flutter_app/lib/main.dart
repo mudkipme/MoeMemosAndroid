@@ -63,8 +63,6 @@ class _MoeMemosState extends State<MoeMemos> {
   );
 }
 
-enum _Tab { timeline, tags, archive, explore }
-
 class NotebookHome extends StatefulWidget {
   const NotebookHome({super.key, required this.book});
   final Notebook book;
@@ -77,7 +75,7 @@ class _NotebookHomeState extends State<NotebookHome>
   static const _shareChannel = MethodChannel('moe_memos/share');
   Notebook get book => widget.book;
   final _search = TextEditingController();
-  _Tab _tab = _Tab.timeline;
+  late NotebookTab _tab;
   String? _tag;
   String? _lastScope;
   DateTime? _day;
@@ -88,7 +86,8 @@ class _NotebookHomeState extends State<NotebookHome>
   void initState() {
     super.initState();
     _lastScope = book.scope;
-    book.addListener(_scopeChanged);
+    _tab = book.navigationTabs.first;
+    book.addListener(_notebookChanged);
     WidgetsBinding.instance.addObserver(this);
     _shareChannel.setMethodCallHandler((_) async {
       await _receiveShare();
@@ -96,14 +95,15 @@ class _NotebookHomeState extends State<NotebookHome>
     WidgetsBinding.instance.addPostFrameCallback((_) => _receiveShare());
   }
 
-  void _scopeChanged() {
-    if (_lastScope == book.scope) return;
+  void _notebookChanged() {
+    final tabs = book.navigationTabs;
+    final scopeChanged = _lastScope != book.scope;
     _lastScope = book.scope;
-    setState(() {
-      if (_tab != _Tab.explore) _tab = _Tab.timeline;
-      _tag = null;
-      _day = null;
-    });
+    if (!tabs.contains(_tab)) {
+      _select(tabs.first);
+    } else if (scopeChanged) {
+      _select(_tab == NotebookTab.explore ? _tab : tabs.first);
+    }
   }
 
   Future<void> _receiveShare() async {
@@ -166,12 +166,12 @@ class _NotebookHomeState extends State<NotebookHome>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _shareChannel.setMethodCallHandler(null);
-    book.removeListener(_scopeChanged);
+    book.removeListener(_notebookChanged);
     _search.dispose();
     super.dispose();
   }
 
-  void _select(_Tab tab, {String? tag}) {
+  void _select(NotebookTab tab, {String? tag}) {
     _search.clear();
     setState(() {
       _tab = tab;
@@ -181,36 +181,19 @@ class _NotebookHomeState extends State<NotebookHome>
     });
   }
 
-  Widget _destination(
-    _Tab tab,
-    IconData icon,
-    IconData active,
-    String zh,
-    String en,
-  ) => NavigationDestination(
-    icon: Icon(icon),
-    selectedIcon: Icon(active),
-    label: tr(context, zh, en),
-  );
-
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: book,
     builder: (context, _) {
       final colors = Theme.of(context).colorScheme;
-      final tabs = [_Tab.timeline, _Tab.tags, _Tab.archive, _Tab.explore];
+      final tabs = book.navigationTabs;
       final active = book.memos
           .where((memo) => !memo.deleted && !memo.archived)
           .toList();
       final notebookName =
           book.account?.label ?? tr(context, '本地笔记本', 'On this device');
       final search = _search.text.trim().toLowerCase();
-      final heading = switch (_tab) {
-        _Tab.timeline => tr(context, '时间线', 'Timeline'),
-        _Tab.tags => tr(context, '标签', 'Tags'),
-        _Tab.archive => tr(context, '归档', 'Archive'),
-        _Tab.explore => '',
-      };
+      final heading = _tab.label(context);
       return Scaffold(
         appBar: AppBar(
           titleSpacing: 20,
@@ -254,7 +237,7 @@ class _NotebookHomeState extends State<NotebookHome>
                   ],
                 ),
           actions: [
-            if (_tab != _Tab.explore)
+            if (_tab != NotebookTab.explore)
               IconButton(
                 tooltip: _searching
                     ? tr(context, '关闭搜索', 'Close search')
@@ -267,6 +250,12 @@ class _NotebookHomeState extends State<NotebookHome>
                   _searching ? Icons.close_rounded : Icons.search_rounded,
                 ),
               ),
+            if (!tabs.contains(NotebookTab.timeline))
+              IconButton(
+                tooltip: tr(context, '新笔记', 'New memo'),
+                onPressed: () => editMemo(context, book),
+                icon: const Icon(Icons.add_rounded),
+              ),
             IconButton(
               tooltip: tr(context, '设置', 'Settings'),
               onPressed: () => Navigator.of(context).push<void>(
@@ -277,41 +266,21 @@ class _NotebookHomeState extends State<NotebookHome>
             const SizedBox(width: 8),
           ],
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: tabs.indexOf(_tab),
-          onDestinationSelected: (index) => _select(tabs[index]),
-          destinations: [
-            _destination(
-              _Tab.timeline,
-              Icons.view_agenda_outlined,
-              Icons.view_agenda_rounded,
-              '时间线',
-              'Timeline',
-            ),
-            _destination(
-              _Tab.tags,
-              Icons.tag_outlined,
-              Icons.tag_rounded,
-              '标签',
-              'Tags',
-            ),
-            _destination(
-              _Tab.archive,
-              Icons.archive_outlined,
-              Icons.archive_rounded,
-              '归档',
-              'Archive',
-            ),
-            _destination(
-              _Tab.explore,
-              Icons.explore_outlined,
-              Icons.explore_rounded,
-              '发现',
-              'Explore',
-            ),
-          ],
-        ),
-        floatingActionButton: _tab == _Tab.timeline
+        bottomNavigationBar: tabs.length > 1
+            ? NavigationBar(
+                selectedIndex: tabs.indexOf(_tab),
+                onDestinationSelected: (index) => _select(tabs[index]),
+                destinations: [
+                  for (final tab in tabs)
+                    NavigationDestination(
+                      icon: Icon(tab.icon),
+                      selectedIcon: Icon(tab.selectedIcon),
+                      label: tab.label(context),
+                    ),
+                ],
+              )
+            : null,
+        floatingActionButton: _tab == NotebookTab.timeline
             ? FloatingActionButton.extended(
                 onPressed: () => editMemo(context, book),
                 icon: const Icon(Icons.add_rounded),
@@ -320,7 +289,7 @@ class _NotebookHomeState extends State<NotebookHome>
             : null,
         body: SafeArea(
           top: false,
-          bottom: false,
+          bottom: tabs.length == 1,
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 792),
@@ -359,7 +328,7 @@ class _NotebookHomeState extends State<NotebookHome>
                       ),
                     ),
                   Expanded(
-                    child: _tab == _Tab.explore
+                    child: _tab == NotebookTab.explore
                         ? ExploreFeed(
                             key: ObjectKey(book.account),
                             book: book,
@@ -388,8 +357,8 @@ class _NotebookHomeState extends State<NotebookHome>
     List<Memo> active,
     String search,
   ) {
-    final timeline = _tab == _Tab.timeline;
-    final archived = _tab == _Tab.archive;
+    final timeline = _tab == NotebookTab.timeline;
+    final archived = _tab == NotebookTab.archive;
     final notes =
         (archived || (search.isNotEmpty && book.preferences.searchArchived)
                 ? book.memos.where(
@@ -422,7 +391,7 @@ class _NotebookHomeState extends State<NotebookHome>
         groups.update(tag, (count) => count + 1, ifAbsent: () => 1);
       }
     }
-    final showTags = _tab == _Tab.tags && _tag == null && search.isEmpty;
+    final showTags = _tab == NotebookTab.tags && _tag == null && search.isEmpty;
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final tags = groups.keys.toList()
@@ -508,7 +477,7 @@ class _NotebookHomeState extends State<NotebookHome>
                     ActionChip(
                       avatar: const Icon(Icons.tag_rounded, size: 17),
                       label: Text('$tag  ·  ${groups[tag]}'),
-                      onPressed: () => _select(_Tab.tags, tag: tag),
+                      onPressed: () => _select(NotebookTab.tags, tag: tag),
                     ),
                 ],
               ),
@@ -554,7 +523,12 @@ class _NotebookHomeState extends State<NotebookHome>
                   if (archived) {
                     setState(() => _tag = tag);
                   } else {
-                    _select(_Tab.tags, tag: tag);
+                    _select(
+                      book.navigationTabs.contains(NotebookTab.tags)
+                          ? NotebookTab.tags
+                          : _tab,
+                      tag: tag,
+                    );
                   }
                 },
               ),

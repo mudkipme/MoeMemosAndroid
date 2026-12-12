@@ -1,7 +1,7 @@
 name: moe_memos
 description: A personal notebook for local use and self-hosted Memos.
 publish_to: none
-version: 1.0.2+3
+version: 1.0.3+4
 
 environment:
   sdk: ^3.8.0

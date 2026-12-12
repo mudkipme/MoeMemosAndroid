@@ -14,6 +14,16 @@ class _LocalNotebook extends ChangeNotifier implements Notebook {
   @override
   List<Memo> memos = [];
   @override
+  List<Account> get accounts => [];
+  @override
+  List<NotebookTab> navigationTabs = NotebookTab.values;
+  @override
+  Future<void> setNavigationTabs(Iterable<NotebookTab> tabs) async {
+    navigationTabs = NotebookTab.values.where(tabs.contains).toList();
+    notifyListeners();
+  }
+
+  @override
   String get scope => Notebook.local;
   @override
   Account? get account => null;
@@ -131,6 +141,87 @@ class _ServerNotebook extends _LocalNotebook {
 }
 
 void main() {
+  testWidgets(
+    'bottom menu can hide the current page and leave one page visible',
+    (tester) async {
+      final book = _LocalNotebook();
+      await tester.pumpWidget(MaterialApp(home: NotebookHome(book: book)));
+      await tester.tap(find.widgetWithText(NavigationDestination, 'Archive'));
+      await tester.pumpAndSettle();
+
+      Future<void> openMenu() async {
+        await tester.tap(find.byTooltip('Settings'));
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(find.text('Bottom menu'), 150);
+        await tester.tap(find.text('Bottom menu'));
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> saveMenu() async {
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pumpAndSettle();
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+
+      Finder option(String label) =>
+          find.widgetWithText(CheckboxListTile, label);
+      await openMenu();
+      await tester.tap(option('Archive'));
+      await tester.pumpAndSettle();
+      await tester.tap(option('Timeline'));
+      await tester.pumpAndSettle();
+      await saveMenu();
+      final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(
+        bar.destinations.cast<NavigationDestination>().map(
+          (item) => item.label,
+        ),
+        ['Tags', 'Explore'],
+      );
+      expect(bar.selectedIndex, 0);
+      expect(find.byTooltip('New memo'), findsOneWidget);
+
+      await openMenu();
+      expect(tester.widget<CheckboxListTile>(option('Archive')).value, isFalse);
+      await tester.tap(option('Explore'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<CheckboxListTile>(option('Tags')).onChanged, isNull);
+      await saveMenu();
+      expect(book.navigationTabs, [NotebookTab.tags]);
+      expect(find.byType(NavigationBar), findsNothing);
+      await tester.tap(find.byTooltip('New memo'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsOneWidget);
+    },
+  );
+
+  testWidgets('memo tags remain usable when the Tags page is hidden', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final book = _LocalNotebook()
+      ..navigationTabs = [NotebookTab.timeline, NotebookTab.archive]
+      ..memos = [
+        Memo(
+          id: 'one',
+          content: 'A named note #work',
+          created: now,
+          updated: now,
+        ),
+        Memo(id: 'two', content: 'Another note', created: now, updated: now),
+      ];
+    await tester.pumpWidget(MaterialApp(home: NotebookHome(book: book)));
+    await tester.tap(find.text('#work'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(InputChip, '#work'), findsOneWidget);
+    expect(find.text('Another note', findRichText: true), findsNothing);
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      0,
+    );
+  });
+
   test(
     'device-only and server deletion records survive storage with distinct sync behavior',
     () {
@@ -173,7 +264,7 @@ void main() {
     );
     await tester.pumpWidget(MaterialApp(home: NotebookSettings(book: book)));
     final flag = find.widgetWithText(SwitchListTile, 'Delete on server too');
-    await tester.ensureVisible(flag);
+    await tester.scrollUntilVisible(flag, 150);
     await tester.pumpAndSettle();
     await tester.tap(flag);
     await tester.pumpAndSettle();

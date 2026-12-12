@@ -1,7 +1,32 @@
 import 'package:flutter/material.dart';
 
+import '../data/notebook.dart';
+
 String tr(BuildContext context, String zh, String en) =>
     Localizations.localeOf(context).languageCode == 'zh' ? zh : en;
+
+extension NotebookTabDisplay on NotebookTab {
+  String label(BuildContext context) => switch (this) {
+    NotebookTab.timeline => tr(context, '时间线', 'Timeline'),
+    NotebookTab.tags => tr(context, '标签', 'Tags'),
+    NotebookTab.archive => tr(context, '归档', 'Archive'),
+    NotebookTab.explore => tr(context, '发现', 'Explore'),
+  };
+
+  IconData get icon => switch (this) {
+    NotebookTab.timeline => Icons.view_agenda_outlined,
+    NotebookTab.tags => Icons.tag_outlined,
+    NotebookTab.archive => Icons.archive_outlined,
+    NotebookTab.explore => Icons.explore_outlined,
+  };
+
+  IconData get selectedIcon => switch (this) {
+    NotebookTab.timeline => Icons.view_agenda_rounded,
+    NotebookTab.tags => Icons.tag_rounded,
+    NotebookTab.archive => Icons.archive_rounded,
+    NotebookTab.explore => Icons.explore_rounded,
+  };
+}
 
 ThemeData notebookTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;

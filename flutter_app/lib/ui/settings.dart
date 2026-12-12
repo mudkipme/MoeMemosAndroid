@@ -97,6 +97,60 @@ class _NotebookSettingsState extends State<NotebookSettings> {
     if (confirmed == true && mounted) await _run(book.disconnect);
   }
 
+  Future<void> _editNavigation() async {
+    final selected = book.navigationTabs.toSet();
+    final tabs = await showDialog<Set<NotebookTab>>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(tr(context, '底部菜单', 'Bottom menu')),
+          scrollable: true,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                tr(
+                  context,
+                  '选择要显示的页面，至少保留一项。',
+                  'Choose which pages to show. Keep at least one.',
+                ),
+              ),
+              const SizedBox(height: 8),
+              for (final tab in NotebookTab.values)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(tab.label(context)),
+                  secondary: Icon(tab.icon),
+                  value: selected.contains(tab),
+                  onChanged: selected.length == 1 && selected.contains(tab)
+                      ? null
+                      : (checked) => setDialogState(() {
+                          if (checked == true) {
+                            selected.add(tab);
+                          } else {
+                            selected.remove(tab);
+                          }
+                        }),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(tr(context, '取消', 'Cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, selected),
+              child: Text(tr(context, '保存', 'Save')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (tabs != null && mounted) await _run(() => book.setNavigationTabs(tabs));
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -157,6 +211,25 @@ class _NotebookSettingsState extends State<NotebookSettings> {
                           ),
                   ),
                 ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              tr(context, '界面', 'Appearance'),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 12),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.space_dashboard_outlined),
+                title: Text(tr(context, '底部菜单', 'Bottom menu')),
+                subtitle: Text(
+                  book.navigationTabs
+                      .map((tab) => tab.label(context))
+                      .join(' · '),
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: _busy ? null : _editNavigation,
               ),
             ),
             const SizedBox(height: 24),
