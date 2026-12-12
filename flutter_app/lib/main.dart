@@ -9,6 +9,7 @@ import 'data/memo.dart';
 import 'data/memos_api.dart';
 import 'data/notebook.dart';
 import 'ui/editor.dart';
+import 'ui/explore.dart';
 import 'ui/memo_card.dart';
 import 'ui/settings.dart';
 import 'ui/style.dart';
@@ -82,7 +83,6 @@ class _NotebookHomeState extends State<NotebookHome>
   DateTime? _day;
   bool _searching = false;
   bool _receiving = false;
-  Future<List<Memo>>? _explore;
 
   @override
   void initState() {
@@ -100,10 +100,9 @@ class _NotebookHomeState extends State<NotebookHome>
     if (_lastScope == book.scope) return;
     _lastScope = book.scope;
     setState(() {
-      _tab = _Tab.timeline;
+      if (_tab != _Tab.explore) _tab = _Tab.timeline;
       _tag = null;
       _day = null;
-      _explore = null;
     });
   }
 
@@ -179,7 +178,6 @@ class _NotebookHomeState extends State<NotebookHome>
       _tag = tag;
       _day = null;
       _searching = false;
-      if (tab == _Tab.explore) _explore = book.explore();
     });
   }
 
@@ -200,12 +198,7 @@ class _NotebookHomeState extends State<NotebookHome>
     listenable: book,
     builder: (context, _) {
       final colors = Theme.of(context).colorScheme;
-      final tabs = [
-        _Tab.timeline,
-        _Tab.tags,
-        _Tab.archive,
-        if (book.account != null) _Tab.explore,
-      ];
+      final tabs = [_Tab.timeline, _Tab.tags, _Tab.archive, _Tab.explore];
       final active = book.memos
           .where((memo) => !memo.deleted && !memo.archived)
           .toList();
@@ -216,7 +209,7 @@ class _NotebookHomeState extends State<NotebookHome>
         _Tab.timeline => tr(context, '时间线', 'Timeline'),
         _Tab.tags => tr(context, '标签', 'Tags'),
         _Tab.archive => tr(context, '归档', 'Archive'),
-        _Tab.explore => tr(context, '发现', 'Explore'),
+        _Tab.explore => '',
       };
       return Scaffold(
         appBar: AppBar(
@@ -309,14 +302,13 @@ class _NotebookHomeState extends State<NotebookHome>
               '归档',
               'Archive',
             ),
-            if (book.account != null)
-              _destination(
-                _Tab.explore,
-                Icons.explore_outlined,
-                Icons.explore_rounded,
-                '发现',
-                'Explore',
-              ),
+            _destination(
+              _Tab.explore,
+              Icons.explore_outlined,
+              Icons.explore_rounded,
+              '发现',
+              'Explore',
+            ),
           ],
         ),
         floatingActionButton: _tab == _Tab.timeline
@@ -368,7 +360,17 @@ class _NotebookHomeState extends State<NotebookHome>
                     ),
                   Expanded(
                     child: _tab == _Tab.explore
-                        ? _publicFeed(heading)
+                        ? ExploreFeed(
+                            key: ObjectKey(book.account),
+                            book: book,
+                            openSettings: () =>
+                                Navigator.of(context).push<void>(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        NotebookSettings(book: book),
+                                  ),
+                                ),
+                          )
                         : _personalFeed(heading, notebookName, active, search),
                   ),
                 ],
@@ -389,8 +391,10 @@ class _NotebookHomeState extends State<NotebookHome>
     final timeline = _tab == _Tab.timeline;
     final archived = _tab == _Tab.archive;
     final notes =
-        (archived
-                ? book.memos.where((memo) => memo.archived && !memo.deleted)
+        (archived || (search.isNotEmpty && book.preferences.searchArchived)
+                ? book.memos.where(
+                    (memo) => !memo.deleted && (!archived || memo.archived),
+                  )
                 : active)
             .where(
               (memo) =>
@@ -563,61 +567,6 @@ class _NotebookHomeState extends State<NotebookHome>
         ? content
         : RefreshIndicator(onRefresh: book.sync, child: content);
   }
-
-  Widget _publicFeed(String heading) => FutureBuilder<List<Memo>>(
-    future: _explore,
-    builder: (context, snapshot) {
-      final data = snapshot.data ?? [];
-      return RefreshIndicator(
-        onRefresh: () async {
-          setState(() => _explore = book.explore());
-          try {
-            await _explore;
-          } catch (_) {}
-        },
-        child: ListView.builder(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-          itemCount: data.isEmpty ? 2 : data.length + 1,
-          itemBuilder: (context, index) {
-            if (index == 0) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: Text(
-                  heading,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              );
-            }
-            if (data.isEmpty) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-              return _Empty(
-                icon: Icons.explore_outlined,
-                title: snapshot.hasError
-                    ? tr(context, '暂时无法加载公开笔记', 'Could not load shared memos')
-                    : tr(context, '没有可见的公开笔记', 'No shared memos'),
-              );
-            }
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: MemoCard(
-                memo: data[index - 1],
-                book: book,
-                readOnly: true,
-              ),
-            );
-          },
-        ),
-      );
-    },
-  );
 }
 
 class _Empty extends StatelessWidget {

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
 import 'package:path/path.dart' as p;
 
 import 'memo.dart';
@@ -12,13 +13,51 @@ class MemosException implements Exception {
   final int status;
 }
 
+class ClientCertificate {
+  const ClientCertificate(this.name, this.bytes, this.password);
+  final String name, password;
+  final List<int> bytes;
+
+  factory ClientCertificate.fromJson(Json json) => ClientCertificate(
+    json['name'] as String,
+    base64Decode(json['data'] as String),
+    json['password'] as String,
+  );
+
+  Json toJson() => {
+    'name': name,
+    'data': base64Encode(bytes),
+    'password': password,
+  };
+
+  SecurityContext securityContext() {
+    final context = SecurityContext(withTrustedRoots: true);
+    if (!Platform.isIOS) {
+      context.useCertificateChainBytes(bytes, password: password);
+    }
+    context.usePrivateKeyBytes(bytes, password: password);
+    return context;
+  }
+}
+
+typedef MemoPage = ({List<Memo> memos, String? next});
+typedef ServerInfo = ({String? version, String? visibility});
+
 class MemosApi {
-  MemosApi(this.account, this.token, {http.Client? client})
-    : _client = client ?? http.Client();
+  MemosApi(
+    this.account,
+    this.token, {
+    http.Client? client,
+    SecurityContext? tls,
+  }) : _client =
+           client ??
+           (tls == null ? http.Client() : IOClient(HttpClient(context: tls))),
+       _externalClient = tls == null ? null : http.Client();
 
   final Account account;
   final String token;
   final http.Client _client;
+  final http.Client? _externalClient;
   bool get legacy => account.api == ApiVersion.legacy;
   String get _prefix => account.api == ApiVersion.calendar ? 'api/' : 'api/v1/';
   String get _memos => legacy ? 'memo' : 'memos';
@@ -41,6 +80,7 @@ class MemosApi {
     String url,
     String token, {
     http.Client? client,
+    SecurityContext? tls,
   }) async {
     final base = serverUri(url).toString();
     // Authenticate against the gateway appropriate for the server generation.
@@ -49,6 +89,7 @@ class MemosApi {
         Account('', base, '', '', version),
         token,
         client: client,
+        tls: tls,
       );
       try {
         final response = await api._request(
@@ -84,7 +125,10 @@ class MemosApi {
     throw const MemosException(404);
   }
 
-  void close() => _client.close();
+  void close() {
+    _client.close();
+    _externalClient?.close();
+  }
 
   Future<http.Response> _send(
     http.BaseRequest request, {
@@ -92,7 +136,8 @@ class MemosApi {
   }) async {
     request.followRedirects = false;
     if (authorize) request.headers['Authorization'] = 'Bearer $token';
-    final response = await _client
+    final client = authorize ? _client : _externalClient ?? _client;
+    final response = await client
         .send(request)
         .then(http.Response.fromStream)
         .timeout(const Duration(seconds: 25));
@@ -190,16 +235,8 @@ class MemosApi {
     );
   }
 
-  Future<List<Memo>> list({bool archived = false, bool explore = false}) async {
+  Future<List<Memo>> list({bool archived = false}) async {
     if (legacy) {
-      if (explore) {
-        final response = await _request(
-          'GET',
-          'memo/all',
-          query: {'limit': '100'},
-        );
-        return (response as List).cast<Json>().map(_memo).toList();
-      }
       final response = await _request(
         'GET',
         _memos,
@@ -221,9 +258,7 @@ class MemosApi {
                 query: {
                   'pageSize': '100',
                   'state': archived ? 'ARCHIVED' : 'NORMAL',
-                  'filter': explore
-                      ? 'visibility in ["PUBLIC", "PROTECTED"]'
-                      : 'creator == ${jsonEncode(account.user)}',
+                  'filter': 'creator == ${jsonEncode(account.user)}',
                   if (cursor.isNotEmpty) 'pageToken': cursor,
                 },
               )
@@ -236,8 +271,81 @@ class MemosApi {
       );
       cursor = response['nextPageToken'] as String? ?? '';
       if (cursor.isNotEmpty && !seen.add(cursor)) throw const FormatException();
-    } while (!explore && cursor.isNotEmpty);
+    } while (cursor.isNotEmpty);
     return memos;
+  }
+
+  Future<MemoPage> explore([String? cursor]) async {
+    const size = 20;
+    if (legacy) {
+      final offset = int.parse(cursor ?? '0');
+      final rows =
+          (await _request(
+                    'GET',
+                    'memo/all',
+                    query: {'limit': '$size', 'offset': '$offset'},
+                  )
+                  as List)
+              .cast<Json>();
+      return (
+        memos: rows
+            .where((row) => ['PUBLIC', 'PROTECTED'].contains(row['visibility']))
+            .map(_memo)
+            .toList(),
+        next: rows.length < size ? null : '${offset + rows.length}',
+      );
+    }
+    final response =
+        await _request(
+              'GET',
+              _memos,
+              query: {
+                'pageSize': '$size',
+                'filter': 'visibility in ["PUBLIC", "PROTECTED"]',
+                'pageToken': ?cursor,
+              },
+            )
+            as Json;
+    final next = response['nextPageToken'] as String?;
+    final rows = (response['memos'] as List? ?? []).cast<Json>();
+    return (
+      memos: rows
+          .where((row) => (row['parent'] as String? ?? '').isEmpty)
+          .map(_memo)
+          .toList(),
+      next: next == null || next.isEmpty || next == cursor ? null : next,
+    );
+  }
+
+  Future<ServerInfo> info() async {
+    Future<Json?> read(String route) async {
+      try {
+        return await _request('GET', route) as Json?;
+      } on Exception {
+        return null;
+      }
+    }
+
+    final results = await Future.wait([
+      read(legacy ? 'status' : 'instance/profile'),
+      read(legacy ? 'user/me' : '${account.user}/settings/GENERAL'),
+    ]);
+    final profile = legacy ? (results[0]?['profile']) : results[0];
+    final user = results[1];
+    String? visibility;
+    if (legacy && user?['userSettingList'] is List) {
+      for (final setting in user!['userSettingList'] as List) {
+        if (setting is Json && setting['key'] == 'memo-visibility') {
+          visibility = setting['value']?.toString().replaceAll('"', '');
+        }
+      }
+    }
+    final general = user?['generalSetting'];
+    if (general is Json) visibility = general['memoVisibility'] as String?;
+    return (
+      version: profile is Json ? profile['version'] as String? : null,
+      visibility: visibility,
+    );
   }
 
   Future<Attachment> upload(Attachment attachment, Directory directory) async {
