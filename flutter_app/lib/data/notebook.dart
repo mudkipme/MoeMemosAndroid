@@ -18,6 +18,16 @@ class PickedAttachment {
   final String name, path;
 }
 
+class NotebookPreferences {
+  const NotebookPreferences({
+    this.autosave = false,
+    this.searchArchived = false,
+    this.visibility,
+  });
+  final bool autosave, searchArchived;
+  final String? visibility;
+}
+
 class Notebook extends ChangeNotifier {
   Notebook._(this._db, this.directory);
 
@@ -42,8 +52,19 @@ class Notebook extends ChangeNotifier {
   bool get syncing => _sync != null;
   Object? syncError;
   DateTime? lastSync;
+  ServerInfo? serverInfo;
+  String? certificateName;
+  NotebookPreferences preferences = const NotebookPreferences();
+  String get defaultVisibility {
+    final value = preferences.visibility ?? serverInfo?.visibility;
+    return const {'PRIVATE', 'PROTECTED', 'PUBLIC'}.contains(value)
+        ? value!
+        : 'PRIVATE';
+  }
+
   int get pending => memos.where((memo) => memo.pending).length;
   Timer? _retry;
+  Timer? _deferredSync;
 
   static Future<Notebook> open() async {
     final support = await getApplicationSupportDirectory();
@@ -115,29 +136,124 @@ class Notebook extends ChangeNotifier {
   Future<void> _activate(String scope) async {
     final account = accounts.where((item) => item.id == scope).firstOrNull;
     final token = account == null ? null : await _secrets.read(key: account.id);
+    final certificate = account == null
+        ? null
+        : await _readCertificate(account.id);
+    final rows = await _db.query(
+      'settings',
+      where: 'key = ?',
+      whereArgs: ['preferences:$scope'],
+    );
+    final saved = rows.isEmpty
+        ? <String, dynamic>{}
+        : jsonDecode(rows.single['value'] as String) as Json;
+    final api = account != null && token != null
+        ? MemosApi(account, token, tls: certificate?.securityContext())
+        : null;
     await _db.insert('settings', {
       'key': 'scope',
       'value': scope,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
     if (_api != _syncApi) _api?.close();
     _scope = scope;
-    _api = account != null && token != null ? MemosApi(account, token) : null;
+    _api = api;
+    _deferredSync?.cancel();
+    preferences = NotebookPreferences(
+      autosave: saved['autosave'] == true,
+      searchArchived: saved['searchArchived'] == true,
+      visibility: saved['visibility'] as String?,
+    );
+    certificateName = certificate?.name;
+    serverInfo = null;
     syncError = account != null && token == null
         ? const MemosException(401)
         : null;
     lastSync = null;
     await _reload();
+    if (api != null) unawaited(_readServerInfo(api));
   }
+
+  Future<ClientCertificate?> _readCertificate(String id) async {
+    final raw = await _secrets.read(key: 'certificate:$id');
+    return raw == null
+        ? null
+        : ClientCertificate.fromJson(jsonDecode(raw) as Json);
+  }
+
+  Future<void> _readServerInfo(MemosApi api) async {
+    try {
+      final info = await api.info();
+      if (api != _api) return;
+      serverInfo = info;
+      notifyListeners();
+    } catch (_) {
+      // Optional server metadata does not affect notebook access.
+    }
+  }
+
+  Future<void> setPreferences(NotebookPreferences value) => _serial(() async {
+    await _db.insert('settings', {
+      'key': 'preferences:$_scope',
+      'value': jsonEncode({
+        'autosave': value.autosave,
+        'searchArchived': value.searchArchived,
+        'visibility': value.visibility,
+      }),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    preferences = value;
+    notifyListeners();
+  });
 
   Future<void> switchTo(String scope) async {
     await _serial(() => _activate(scope));
     unawaited(sync());
   }
 
-  Future<void> connect(String url, String token) async {
-    final account = await MemosApi.authenticate(url, token);
+  Future<void> connect(
+    String url,
+    String token, {
+    String? label,
+    ClientCertificate? certificate,
+    Account? existing,
+    bool removeCertificate = false,
+  }) async {
+    final accessToken = token.isEmpty && existing != null
+        ? await _secrets.read(key: existing.id) ?? ''
+        : token;
+    if (accessToken.isEmpty) throw const MemosException(401);
+    final identity = removeCertificate
+        ? null
+        : certificate ??
+              (existing == null ? null : await _readCertificate(existing.id));
+    if (identity != null && MemosApi.serverUri(url).scheme != 'https') {
+      throw const FormatException('certificate-https');
+    }
+    final verified = await MemosApi.authenticate(
+      url,
+      accessToken,
+      tls: identity?.securityContext(),
+    );
+    if (existing != null &&
+        (verified.url != existing.url || verified.user != existing.user)) {
+      throw const FormatException('account-changed');
+    }
+    final account = Account(
+      verified.id,
+      verified.url,
+      verified.user,
+      label == null || label.trim().isEmpty ? verified.label : label.trim(),
+      verified.api,
+    );
     await _serial(() async {
-      await _secrets.write(key: account.id, value: token);
+      await _secrets.write(key: account.id, value: accessToken);
+      if (identity != null) {
+        await _secrets.write(
+          key: 'certificate:${account.id}',
+          value: jsonEncode(identity.toJson()),
+        );
+      } else if (removeCertificate) {
+        await _secrets.delete(key: 'certificate:${account.id}');
+      }
       await _db.insert('accounts', {
         'id': account.id,
         'data': jsonEncode(account.toJson()),
@@ -153,6 +269,7 @@ class Notebook extends ChangeNotifier {
       final account = this.account;
       if (account == null) return;
       await _secrets.delete(key: account.id);
+      await _secrets.delete(key: 'certificate:${account.id}');
       await _db.delete('accounts', where: 'id = ?', whereArgs: [account.id]);
       await _loadAccounts();
       await _activate(local);
@@ -177,17 +294,19 @@ class Notebook extends ChangeNotifier {
 
   File file(String path) => File(p.join(directory.path, path));
 
-  Future<void> save(
+  Future<Memo> save(
     Memo? original,
     String content,
     String visibility,
     List<Attachment> retained,
-    List<PickedAttachment> added,
-  ) async {
+    List<PickedAttachment> added, {
+    bool syncNow = true,
+  }) async {
     final scope = _scope;
-    await _serial(() async {
+    final saved = await _serial(() async {
       if (scope != _scope) throw StateError('Notebook changed');
       final imported = <Attachment>[];
+      late final Memo memo;
       try {
         for (final item in added) {
           final source = File(item.path);
@@ -229,7 +348,7 @@ class Notebook extends ChangeNotifier {
             MemoField.visibility,
           if (removed.isNotEmpty || imported.isNotEmpty) MemoField.attachments,
         };
-        final memo =
+        memo =
             (current ??
                     original ??
                     Memo(
@@ -256,8 +375,18 @@ class Notebook extends ChangeNotifier {
         rethrow;
       }
       await _reload();
+      return memo;
     });
-    unawaited(sync());
+    _deferredSync?.cancel();
+    if (syncNow) {
+      unawaited(sync());
+    } else if (_api != null && _scope == scope) {
+      _deferredSync = Timer(
+        const Duration(seconds: 4),
+        () => unawaited(sync()),
+      );
+    }
+    return saved;
   }
 
   Future<void> change(
@@ -442,7 +571,11 @@ class Notebook extends ChangeNotifier {
     }
   }
 
-  Future<List<Memo>> explore() async => await _api?.list(explore: true) ?? [];
+  Future<MemoPage> explore([String? cursor]) async {
+    final api = _api;
+    if (api == null) throw const MemosException(401);
+    return api.explore(cursor);
+  }
 
   Future<Uint8List> download(Attachment attachment) async {
     if (attachment.path != null) return file(attachment.path!).readAsBytes();
@@ -467,6 +600,7 @@ class Notebook extends ChangeNotifier {
   @override
   void dispose() {
     _retry?.cancel();
+    _deferredSync?.cancel();
     unawaited(
       _queue.then((_) async {
         _api?.close();

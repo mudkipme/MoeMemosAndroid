@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -23,23 +25,120 @@ class MemoEditor extends StatefulWidget {
   State<MemoEditor> createState() => _MemoEditorState();
 }
 
-class _MemoEditorState extends State<MemoEditor> {
+class _MemoEditorState extends State<MemoEditor> with WidgetsBindingObserver {
   late final _text = TextEditingController(
     text: widget.memo?.content ?? widget.sharedText ?? '',
   );
   final _focus = FocusNode();
   late final _retained = [...?widget.memo?.attachments];
   late final _added = [...widget.sharedFiles];
-  late String _visibility = widget.memo?.visibility ?? 'PRIVATE';
+  late final _defaultVisibility = widget.book.defaultVisibility;
+  late final _autosave = widget.book.preferences.autosave;
+  late Memo? _persisted = widget.memo;
+  late String _visibility = widget.memo?.visibility ?? _defaultVisibility;
   bool _preview = false;
   bool _saving = false;
   bool _allowClose = false;
+  Timer? _timer;
+  Future<void>? _write;
+  String? _saveError;
 
   bool get _changed =>
-      _text.text != (widget.memo?.content ?? '') ||
+      _text.text != (_persisted?.content ?? '') ||
       _added.isNotEmpty ||
-      _retained.length != (widget.memo?.attachments.length ?? 0) ||
-      _visibility != (widget.memo?.visibility ?? 'PRIVATE');
+      _retained.length != (_persisted?.attachments.length ?? 0) ||
+      _visibility != (_persisted?.visibility ?? _defaultVisibility);
+
+  bool get _hasContent =>
+      _text.text.trim().isNotEmpty || _retained.isNotEmpty || _added.isNotEmpty;
+  bool get _attachmentsLocked => _writing || _saving;
+  bool get _writing => _write != null;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _text.addListener(_scheduleAutosave);
+    _scheduleAutosave();
+  }
+
+  void _scheduleAutosave() {
+    if (!_autosave || _saving) return;
+    _timer?.cancel();
+    if (_changed) {
+      _timer = Timer(const Duration(milliseconds: 600), () async {
+        try {
+          await _persist(syncNow: false);
+        } catch (_) {
+          // Keep the editor open for retry and show its save status.
+        }
+      });
+    }
+  }
+
+  Future<void> _persist({required bool syncNow}) async {
+    while (_write != null) {
+      try {
+        await _write;
+      } catch (_) {
+        // A fresh save can retry the failed write.
+      }
+    }
+    if (!mounted || !_changed || (!_hasContent && _persisted == null)) return;
+    final text = _text.text;
+    final visibility = _visibility;
+    final retained = [..._retained];
+    final added = [..._added];
+    final write = () async {
+      if (!_hasContent && widget.memo == null) {
+        await widget.book.change(_persisted!.id, delete: true);
+        _persisted = null;
+      } else {
+        final memo = await widget.book.save(
+          _persisted,
+          text,
+          visibility,
+          retained,
+          added,
+          syncNow: syncNow,
+        );
+        _persisted = memo;
+        _retained
+          ..clear()
+          ..addAll(memo.attachments);
+        _added.removeWhere(added.contains);
+      }
+    }();
+    setState(() {
+      _write = write;
+      _saveError = null;
+    });
+    try {
+      await write;
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _saveError = tr(
+            context,
+            '保存失败，点保存可重试',
+            'Could not save. Tap Save to retry.',
+          ),
+        );
+      }
+      rethrow;
+    } finally {
+      _write = null;
+      if (mounted) setState(() {});
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_autosave && state == AppLifecycleState.paused && !_saving) {
+      _timer?.cancel();
+      unawaited(_persist(syncNow: true).catchError((Object _) {}));
+    }
+  }
 
   void _format(String prefix, [String suffix = '']) {
     final selection = _text.selection;
@@ -81,6 +180,7 @@ class _MemoEditorState extends State<MemoEditor> {
               .map((file) => PickedAttachment(file.name, file.path!)),
         ),
       );
+      _scheduleAutosave();
     } catch (_) {
       if (mounted) {
         notice(context, tr(context, '无法读取附件', 'Could not read attachment'));
@@ -89,20 +189,13 @@ class _MemoEditorState extends State<MemoEditor> {
   }
 
   Future<void> _save() async {
-    if (_saving ||
-        (_text.text.trim().isEmpty && _retained.isEmpty && _added.isEmpty)) {
-      return;
-    }
+    if (_saving || (!_autosave && !_hasContent)) return;
+    _timer?.cancel();
     _focus.unfocus();
     setState(() => _saving = true);
     try {
-      await widget.book.save(
-        widget.memo,
-        _text.text,
-        _visibility,
-        _retained,
-        _added,
-      );
+      await _persist(syncNow: true);
+      if (_autosave) unawaited(widget.book.sync());
       if (mounted) Navigator.pop(context);
     } catch (_) {
       if (!mounted) return;
@@ -120,6 +213,10 @@ class _MemoEditorState extends State<MemoEditor> {
 
   Future<void> _discard() async {
     if (_saving) return;
+    if (_autosave) {
+      await _save();
+      return;
+    }
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -144,6 +241,8 @@ class _MemoEditorState extends State<MemoEditor> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _timer?.cancel();
     _text.dispose();
     _focus.dispose();
     super.dispose();
@@ -155,7 +254,7 @@ class _MemoEditorState extends State<MemoEditor> {
   ) => ValueListenableBuilder<TextEditingValue>(
     valueListenable: _text,
     builder: (context, value, _) => PopScope(
-      canPop: _allowClose || (!_changed && !_saving),
+      canPop: _allowClose || (!_changed && !_saving && !_writing),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _discard();
       },
@@ -166,7 +265,9 @@ class _MemoEditorState extends State<MemoEditor> {
             icon: const Icon(Icons.close_rounded),
             onPressed: _saving
                 ? null
-                : () => _changed ? _discard() : Navigator.pop(context),
+                : () => _changed || _writing
+                      ? _discard()
+                      : Navigator.pop(context),
           ),
           title: Text(
             widget.memo == null
@@ -179,9 +280,7 @@ class _MemoEditorState extends State<MemoEditor> {
               child: FilledButton(
                 onPressed:
                     _saving ||
-                        (value.text.trim().isEmpty &&
-                            _retained.isEmpty &&
-                            _added.isEmpty)
+                        (!_hasContent && !(_autosave && _persisted != null))
                     ? null
                     : _save,
                 child: _saving
@@ -236,8 +335,10 @@ class _MemoEditorState extends State<MemoEditor> {
                                   ? Icons.lock_outline
                                   : Icons.public,
                             ),
-                            onSelected: (visibility) =>
-                                setState(() => _visibility = visibility),
+                            onSelected: (visibility) {
+                              setState(() => _visibility = visibility);
+                              _scheduleAutosave();
+                            },
                             itemBuilder: (context) =>
                                 [
                                       'PRIVATE',
@@ -315,17 +416,22 @@ class _MemoEditorState extends State<MemoEditor> {
                           for (final file in _retained)
                             InputChip(
                               label: Text(file.name),
-                              onDeleted: _saving
+                              onDeleted: _attachmentsLocked
                                   ? null
-                                  : () =>
-                                        setState(() => _retained.remove(file)),
+                                  : () {
+                                      setState(() => _retained.remove(file));
+                                      _scheduleAutosave();
+                                    },
                             ),
                           for (final file in _added)
                             InputChip(
                               label: Text(file.name),
-                              onDeleted: _saving
+                              onDeleted: _attachmentsLocked
                                   ? null
-                                  : () => setState(() => _added.remove(file)),
+                                  : () {
+                                      setState(() => _added.remove(file));
+                                      _scheduleAutosave();
+                                    },
                             ),
                         ],
                       ),
@@ -337,7 +443,7 @@ class _MemoEditorState extends State<MemoEditor> {
                         children: [
                           IconButton(
                             tooltip: tr(context, '添加附件', 'Attach a file'),
-                            onPressed: _saving ? null : _attach,
+                            onPressed: _attachmentsLocked ? null : _attach,
                             icon: const Icon(Icons.attach_file_rounded),
                           ),
                           IconButton(
@@ -368,6 +474,19 @@ class _MemoEditorState extends State<MemoEditor> {
                             icon: const Icon(Icons.code_rounded),
                           ),
                         ],
+                      ),
+                    ),
+                  if (_autosave)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Text(
+                        _saveError ??
+                            (_writing
+                                ? tr(context, '正在保存…', 'Saving…')
+                                : _changed
+                                ? tr(context, '待保存', 'Waiting to save')
+                                : tr(context, '自动保存已开启', 'Autosave enabled')),
+                        style: Theme.of(context).textTheme.labelSmall,
                       ),
                     ),
                 ],

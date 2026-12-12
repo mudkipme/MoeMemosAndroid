@@ -142,4 +142,59 @@ void main() {
       api.close();
     },
   );
+  test(
+    'paginates discovery using the server cursor and omits replies',
+    () async {
+      final api = MemosApi(
+        const Account('a', host, 'users/alex', 'Alex', ApiVersion.calendar),
+        'token',
+        client: MockClient((request) async {
+          expect(request.url.path, '/notes/api/memos');
+          expect(
+            request.url.queryParameters['filter'],
+            'visibility in ["PUBLIC", "PROTECTED"]',
+          );
+          return request.url.queryParameters['pageToken'] == 'opaque+cursor'
+              ? jsonResponse({
+                  'memos': [
+                    {'name': 'memos/two'},
+                  ],
+                })
+              : jsonResponse({
+                  'memos': [
+                    {'name': 'memos/one'},
+                    {'name': 'memos/reply', 'parent': 'memos/one'},
+                  ],
+                  'nextPageToken': 'opaque+cursor',
+                });
+        }),
+      );
+      addTearDown(api.close);
+      final first = await api.explore();
+      expect(first.memos.single.remoteId, 'memos/one');
+      final second = await api.explore(first.next);
+      expect(second.memos.single.remoteId, 'memos/two');
+      expect(second.next, isNull);
+    },
+  );
+
+  test('reads the server version and default visibility', () async {
+    final api = MemosApi(
+      const Account('a', host, 'users/alex', 'Alex', ApiVersion.versioned),
+      'token',
+      client: MockClient(
+        (request) async => switch (request.url.path) {
+          '/notes/api/v1/instance/profile' => jsonResponse({
+            'version': '0.31.0',
+          }),
+          '/notes/api/v1/users/alex/settings/GENERAL' => jsonResponse({
+            'generalSetting': {'memoVisibility': 'PROTECTED'},
+          }),
+          _ => http.Response('', 404),
+        },
+      ),
+    );
+    addTearDown(api.close);
+    expect(await api.info(), (version: '0.31.0', visibility: 'PROTECTED'));
+  });
 }
