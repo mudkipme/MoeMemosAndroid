@@ -228,10 +228,27 @@ class _MemoMenu extends StatelessWidget {
       case _Action.share:
         await _shareMemo(context, memo);
       case _Action.delete:
+        final hasServer = book.account != null;
+        final deleteFromServer = hasServer && book.preferences.syncDeletions;
         final confirmed = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
             title: Text(tr(context, '删除这条笔记？', 'Delete this memo?')),
+            content: hasServer
+                ? Text(
+                    deleteFromServer
+                        ? tr(
+                            context,
+                            '这条笔记也会在服务器上删除。',
+                            'This memo will also be deleted from the server.',
+                          )
+                        : tr(
+                            context,
+                            '只从本机移除这条笔记，服务器上的副本会保留。',
+                            'This removes the memo from this device and keeps the server copy.',
+                          ),
+                  )
+                : null,
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
@@ -246,7 +263,11 @@ class _MemoMenu extends StatelessWidget {
         );
         if (confirmed != true || !context.mounted) return;
         await _change(context, () async {
-          await book.change(memo.id, delete: true);
+          await book.change(
+            memo.id,
+            delete: true,
+            deleteFromServer: deleteFromServer,
+          );
           if (closeAfterDelete && context.mounted) Navigator.pop(context);
         });
     }

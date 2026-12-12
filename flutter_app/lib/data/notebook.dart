@@ -22,9 +22,10 @@ class NotebookPreferences {
   const NotebookPreferences({
     this.autosave = false,
     this.searchArchived = false,
+    this.syncDeletions = true,
     this.visibility,
   });
-  final bool autosave, searchArchived;
+  final bool autosave, searchArchived, syncDeletions;
   final String? visibility;
 }
 
@@ -161,6 +162,7 @@ class Notebook extends ChangeNotifier {
     preferences = NotebookPreferences(
       autosave: saved['autosave'] == true,
       searchArchived: saved['searchArchived'] == true,
+      syncDeletions: saved['syncDeletions'] != false,
       visibility: saved['visibility'] as String?,
     );
     certificateName = certificate?.name;
@@ -191,12 +193,26 @@ class Notebook extends ChangeNotifier {
     }
   }
 
-  Future<void> setPreferences(NotebookPreferences value) => _serial(() async {
+  Future<void> setPreferences({
+    bool? autosave,
+    bool? searchArchived,
+    bool? syncDeletions,
+    String? visibility,
+  }) => _serial(() async {
+    final value = NotebookPreferences(
+      autosave: autosave ?? preferences.autosave,
+      searchArchived: searchArchived ?? preferences.searchArchived,
+      syncDeletions: syncDeletions ?? preferences.syncDeletions,
+      visibility: visibility == 'SERVER'
+          ? null
+          : visibility ?? preferences.visibility,
+    );
     await _db.insert('settings', {
       'key': 'preferences:$_scope',
       'value': jsonEncode({
         'autosave': value.autosave,
         'searchArchived': value.searchArchived,
+        'syncDeletions': value.syncDeletions,
         'visibility': value.visibility,
       }),
     }, conflictAlgorithm: ConflictAlgorithm.replace);
@@ -394,6 +410,7 @@ class Notebook extends ChangeNotifier {
     bool? pinned,
     bool? archived,
     bool delete = false,
+    bool? deleteFromServer,
     String? content,
   }) async {
     final scope = _scope;
@@ -405,6 +422,14 @@ class Notebook extends ChangeNotifier {
       if (memo == null) return;
       if (delete && _scope == local) {
         await _remove(_db, id);
+      } else if (delete) {
+        await _write(
+          _db,
+          memo.markDeleted(
+            onServer: deleteFromServer ?? preferences.syncDeletions,
+            at: DateTime.now().toUtc(),
+          ),
+        );
       } else {
         await _write(
           _db,
@@ -412,7 +437,6 @@ class Notebook extends ChangeNotifier {
             pinned: pinned,
             archived: archived,
             content: content,
-            deleted: delete,
             updated: DateTime.now().toUtc(),
             pending: _scope != local,
             changes: {
@@ -461,7 +485,7 @@ class Notebook extends ChangeNotifier {
     final current = Memo.fromJson(
       jsonDecode(rows.single['data'] as String) as Json,
     );
-    if (current.updated.isAtSameMomentAs(sent.updated)) {
+    if (!current.deleted && current.updated.isAtSameMomentAs(sent.updated)) {
       await _write(
         _db,
         sent.copyWith(pending: !complete, changes: complete ? {} : null),
@@ -489,13 +513,21 @@ class Notebook extends ChangeNotifier {
 
   Future<void> _syncAccount(MemosApi api) async {
     final scope = api.account.id;
-    final snapshots = memos.where((memo) => memo.pending).toList();
+    final pendingIds = memos
+        .where((memo) => memo.pending)
+        .map((memo) => memo.id)
+        .toList();
     try {
-      for (var memo in snapshots) {
+      pushLoop:
+      for (final id in pendingIds) {
         if (api != _api) return;
+        final current = memos
+            .where((memo) => memo.id == id && memo.pending)
+            .firstOrNull;
+        if (current == null) continue;
+        var memo = current;
         if (memo.deleted) {
           if (memo.remoteId != null) await api.delete(memo.remoteId!);
-          final id = memo.id;
           await _serial(() async {
             await _remove(_db, id, scope: scope);
             if (_scope == scope) await _reload();
@@ -508,12 +540,16 @@ class Notebook extends ChangeNotifier {
           files[i] = await api.upload(files[i], directory);
           memo = memo.copyWith(attachments: [...files]);
           await _record(scope, memo, complete: false);
+          if (api != _api) return;
+          if (_isDeleted(id)) continue pushLoop;
         }
         if (api != _api) return;
         if (memo.remoteId == null) {
-          final id = await api.create(memo);
-          memo = memo.copyWith(remoteId: id);
+          final remoteId = await api.create(memo);
+          memo = memo.copyWith(remoteId: remoteId);
           await _record(scope, memo, complete: false);
+          if (api != _api) return;
+          if (_isDeleted(id)) continue;
           await api.update(
             memo,
             fields: {
@@ -541,7 +577,7 @@ class Notebook extends ChangeNotifier {
         await _db.transaction((tx) async {
           for (final entry in received.entries) {
             final old = oldByRemote[entry.key];
-            if (old?.pending == true) continue;
+            if (old?.keepOnPull == true) continue;
             final files = entry.value.attachments.map((incoming) {
               final cached = old?.attachments
                   .where(
@@ -558,7 +594,7 @@ class Notebook extends ChangeNotifier {
             );
           }
           for (final old in oldByRemote.values.where(
-            (memo) => !memo.pending && !received.containsKey(memo.remoteId),
+            (memo) => !memo.keepOnPull && !received.containsKey(memo.remoteId),
           )) {
             await _remove(tx, old.id);
           }
@@ -571,10 +607,24 @@ class Notebook extends ChangeNotifier {
     }
   }
 
+  bool _isDeleted(String id) =>
+      memos.any((memo) => memo.id == id && memo.deleted);
+
   Future<MemoPage> explore([String? cursor]) async {
     final api = _api;
     if (api == null) throw const MemosException(401);
-    return api.explore(cursor);
+    final page = await api.explore(cursor);
+    if (api != _api) return (memos: const <Memo>[], next: null);
+    final deletedIds = {
+      for (final memo in memos)
+        if (memo.deleted && memo.remoteId != null) memo.remoteId!,
+    };
+    return (
+      memos: page.memos
+          .where((memo) => !deletedIds.contains(memo.remoteId))
+          .toList(),
+      next: page.next,
+    );
   }
 
   Future<Uint8List> download(Attachment attachment) async {

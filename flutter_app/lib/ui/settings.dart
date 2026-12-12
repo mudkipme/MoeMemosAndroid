@@ -181,15 +181,8 @@ class _NotebookSettingsState extends State<NotebookSettings> {
                     value: book.preferences.autosave,
                     onChanged: _busy
                         ? null
-                        : (value) => _run(
-                            () => book.setPreferences(
-                              NotebookPreferences(
-                                autosave: value,
-                                searchArchived: book.preferences.searchArchived,
-                                visibility: book.preferences.visibility,
-                              ),
-                            ),
-                          ),
+                        : (value) =>
+                              _run(() => book.setPreferences(autosave: value)),
                   ),
                   SwitchListTile(
                     secondary: const Icon(Icons.manage_search_rounded),
@@ -204,13 +197,7 @@ class _NotebookSettingsState extends State<NotebookSettings> {
                     onChanged: _busy
                         ? null
                         : (value) => _run(
-                            () => book.setPreferences(
-                              NotebookPreferences(
-                                autosave: book.preferences.autosave,
-                                searchArchived: value,
-                                visibility: book.preferences.visibility,
-                              ),
-                            ),
+                            () => book.setPreferences(searchArchived: value),
                           ),
                   ),
                 ],
@@ -277,15 +264,8 @@ class _NotebookSettingsState extends State<NotebookSettings> {
                         ),
                         enabled: !_busy,
                         initialValue: book.preferences.visibility ?? 'SERVER',
-                        onSelected: (value) => _run(
-                          () => book.setPreferences(
-                            NotebookPreferences(
-                              autosave: book.preferences.autosave,
-                              searchArchived: book.preferences.searchArchived,
-                              visibility: value == 'SERVER' ? null : value,
-                            ),
-                          ),
-                        ),
+                        onSelected: (value) =>
+                            _run(() => book.setPreferences(visibility: value)),
                         itemBuilder: (context) => [
                           PopupMenuItem(
                             value: 'SERVER',
@@ -304,6 +284,25 @@ class _NotebookSettingsState extends State<NotebookSettings> {
                             ),
                         ],
                       ),
+                    ),
+                    SwitchListTile(
+                      secondary: const Icon(Icons.delete_outline_rounded),
+                      title: Text(
+                        tr(context, '同步删除到服务器', 'Delete on server too'),
+                      ),
+                      subtitle: Text(
+                        tr(
+                          context,
+                          '关闭后只从此设备移除，服务器保留笔记。',
+                          'When off, deleted memos are removed from this device and kept on the server.',
+                        ),
+                      ),
+                      value: book.preferences.syncDeletions,
+                      onChanged: _busy
+                          ? null
+                          : (value) => _run(
+                              () => book.setPreferences(syncDeletions: value),
+                            ),
                     ),
                     ListTile(
                       leading: const Icon(Icons.sync_rounded),

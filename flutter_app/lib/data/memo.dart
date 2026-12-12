@@ -85,6 +85,17 @@ class Memo {
   final List<Attachment> attachments;
   final List<String> serverTags;
   final Json? location;
+  bool get keepOnPull => pending || deleted;
+
+  Memo markDeleted({required bool onServer, required DateTime at}) => Memo(
+    id: id,
+    remoteId: remoteId,
+    content: '',
+    created: created,
+    updated: at,
+    deleted: true,
+    pending: onServer,
+  );
 
   static final _tag = RegExp(
     r'(?:^|\s)#([\p{L}\p{M}\p{N}_-]+(?:/[\p{L}\p{M}\p{N}_-]+)*)',

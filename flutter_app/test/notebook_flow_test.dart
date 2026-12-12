@@ -7,6 +7,7 @@ import 'package:moe_memos/data/memos_api.dart';
 import 'package:moe_memos/data/notebook.dart';
 import 'package:moe_memos/main.dart';
 import 'package:moe_memos/ui/markdown_view.dart';
+import 'package:moe_memos/ui/settings.dart';
 import 'package:moe_memos/ui/style.dart';
 
 class _LocalNotebook extends ChangeNotifier implements Notebook {
@@ -52,17 +53,22 @@ class _LocalNotebook extends ChangeNotifier implements Notebook {
     bool? pinned,
     bool? archived,
     bool delete = false,
+    bool? deleteFromServer,
     String? content,
   }) async {
     memos = memos
         .map(
           (memo) => memo.id == id
-              ? memo.copyWith(
-                  pinned: pinned,
-                  archived: archived,
-                  deleted: delete,
-                  content: content,
-                )
+              ? delete
+                    ? memo.markDeleted(
+                        onServer: deleteFromServer ?? preferences.syncDeletions,
+                        at: DateTime.now(),
+                      )
+                    : memo.copyWith(
+                        pinned: pinned,
+                        archived: archived,
+                        content: content,
+                      )
               : memo,
         )
         .toList();
@@ -82,6 +88,36 @@ class _ServerNotebook extends _LocalNotebook {
     'Memos',
     ApiVersion.calendar,
   );
+  @override
+  String get scope => account!.id;
+  @override
+  List<Account> get accounts => [account!];
+  @override
+  ServerInfo? get serverInfo => null;
+  @override
+  String? get certificateName => null;
+  @override
+  DateTime? get lastSync => null;
+  @override
+  int get pending => memos.where((memo) => memo.pending).length;
+
+  @override
+  Future<void> setPreferences({
+    bool? autosave,
+    bool? searchArchived,
+    bool? syncDeletions,
+    String? visibility,
+  }) async {
+    preferences = NotebookPreferences(
+      autosave: autosave ?? preferences.autosave,
+      searchArchived: searchArchived ?? preferences.searchArchived,
+      syncDeletions: syncDeletions ?? preferences.syncDeletions,
+      visibility: visibility == 'SERVER'
+          ? null
+          : visibility ?? preferences.visibility,
+    );
+    notifyListeners();
+  }
 
   @override
   Future<MemoPage> explore([String? cursor]) async {
@@ -95,6 +131,71 @@ class _ServerNotebook extends _LocalNotebook {
 }
 
 void main() {
+  test(
+    'device-only and server deletion records survive storage with distinct sync behavior',
+    () {
+      final now = DateTime.utc(2026);
+      final memo = Memo(
+        id: 'local-id',
+        remoteId: 'memos/one',
+        content: 'Private note',
+        created: now,
+        updated: now,
+      );
+      final local = Memo.fromJson(
+        memo.markDeleted(onServer: false, at: now).toJson(),
+      );
+      final server = Memo.fromJson(
+        memo.markDeleted(onServer: true, at: now).toJson(),
+      );
+      expect(local.deleted, isTrue);
+      expect(local.content, isEmpty);
+      expect(local.remoteId, 'memos/one');
+      expect(local.pending, isFalse);
+      expect(local.keepOnPull, isTrue);
+      expect(server.deleted && server.pending && server.keepOnPull, isTrue);
+    },
+  );
+
+  testWidgets('disabling server deletion changes the delete confirmation', (
+    tester,
+  ) async {
+    final book = _ServerNotebook();
+    final now = DateTime.now();
+    book.memos.add(
+      Memo(
+        id: 'one',
+        remoteId: 'memos/one',
+        content: 'Private note',
+        created: now,
+        updated: now,
+      ),
+    );
+    await tester.pumpWidget(MaterialApp(home: NotebookSettings(book: book)));
+    final flag = find.widgetWithText(SwitchListTile, 'Delete on server too');
+    await tester.ensureVisible(flag);
+    await tester.pumpAndSettle();
+    await tester.tap(flag);
+    await tester.pumpAndSettle();
+    expect(book.preferences.syncDeletions, isFalse);
+
+    await tester.pumpWidget(MaterialApp(home: NotebookHome(book: book)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Memo actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'This removes the memo from this device and keeps the server copy.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(book.memos.single.deleted, isTrue);
+    expect(book.memos.single.pending, isFalse);
+  });
   test('checkbox editing skips task-like lines inside code fences', () {
     const content = '~~~md\n- [ ] Example\n~~~\n- [ ] Real task';
     expect(
