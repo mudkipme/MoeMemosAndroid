@@ -102,6 +102,9 @@
     <string name="autosave_summary">Guarda cada cambio en este dispositivo y lo sincroniza en segundo plano</string>
     <string name="search_include_archived">Incluir archivadas en la búsqueda</string>
     <string name="search_include_archived_summary">Los resultados también muestran las notas archivadas que coincidan</string>
+    <string name="save_as">Guardar como…</string>
+    <string name="attachment_saved">Archivo adjunto guardado</string>
+    <string name="failed_to_save_attachment">No se ha podido guardar el archivo adjunto</string>
     <string name="failed_to_open_attachment">No se ha podido abrir el archivo adjunto</string>
     <string name="export_local_account">Exportar datos locales</string>
     <string name="local_export_success">Datos locales exportados</string>

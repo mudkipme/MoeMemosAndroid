@@ -88,6 +88,9 @@
     <string name="sync_status_sync_now">立即同步</string>
     <string name="sync_status_unsynced">未同步的更改</string>
     <string name="memo_sync_pending">MEMO 未同步</string>
+    <string name="save_as">另存为…</string>
+    <string name="attachment_saved">附件已保存</string>
+    <string name="failed_to_save_attachment">无法保存附件</string>
     <string name="failed_to_open_attachment">无法打开附件</string>
     <string name="export_local_account">导出本地数据</string>
     <string name="local_export_success">本地数据已导出</string>

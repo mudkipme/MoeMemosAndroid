@@ -88,6 +88,9 @@
     <string name="sync_status_sync_now">Sincronizza ora</string>
     <string name="sync_status_unsynced">Modifiche non sincronizzate</string>
     <string name="memo_sync_pending">Memo non sincronizzato</string>
+    <string name="save_as">Salva con nome…</string>
+    <string name="attachment_saved">Allegato salvato</string>
+    <string name="failed_to_save_attachment">Impossibile salvare l\'allegato</string>
     <string name="failed_to_open_attachment">Impossibile aprire l\'allegato</string>
     <string name="export_local_account">Esporta dati locali</string>
     <string name="local_export_success">Dati locali esportati</string>

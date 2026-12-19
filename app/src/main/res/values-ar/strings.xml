@@ -102,6 +102,9 @@
     <string name="autosave_summary">حفظ كل تغيير على هذا الجهاز ومزامنته في الخلفية</string>
     <string name="search_include_archived">تضمين المؤرشفة في البحث</string>
     <string name="search_include_archived_summary">تعرض نتائج البحث أيضًا المذكرات المؤرشفة المطابقة</string>
+    <string name="save_as">حفظ باسم…</string>
+    <string name="attachment_saved">تم حفظ المرفق</string>
+    <string name="failed_to_save_attachment">تعذر حفظ المرفق</string>
     <string name="failed_to_open_attachment">تعذر فتح المرفق</string>
     <string name="export_local_account">تصدير البيانات المحلية</string>
     <string name="local_export_success">تم تصدير البيانات المحلية</string>

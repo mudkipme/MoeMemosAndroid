@@ -103,6 +103,9 @@
     <string name="autosave_summary">Lưu mọi thay đổi trên thiết bị này và đồng bộ ở chế độ nền</string>
     <string name="search_include_archived">Tìm cả ghi nhớ đã lưu trữ</string>
     <string name="search_include_archived_summary">Kết quả tìm kiếm cũng hiển thị các ghi nhớ đã lưu trữ phù hợp</string>
+    <string name="save_as">Lưu dưới dạng…</string>
+    <string name="attachment_saved">Đã lưu tệp đính kèm</string>
+    <string name="failed_to_save_attachment">Không thể lưu tệp đính kèm</string>
     <string name="failed_to_open_attachment">Không thể mở tệp đính kèm</string>
     <string name="export_local_account">Xuất dữ liệu cục bộ</string>
     <string name="local_export_success">Đã xuất dữ liệu cục bộ</string>

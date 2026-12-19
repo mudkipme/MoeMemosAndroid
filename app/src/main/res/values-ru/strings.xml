@@ -88,6 +88,9 @@
     <string name="sync_status_sync_now">Синхронизировать сейчас</string>
     <string name="sync_status_unsynced">Несинхронизированные изменения</string>
     <string name="memo_sync_pending">Заметка не синхронизирована</string>
+    <string name="save_as">Сохранить как…</string>
+    <string name="attachment_saved">Вложение сохранено</string>
+    <string name="failed_to_save_attachment">Не удалось сохранить вложение</string>
     <string name="failed_to_open_attachment">Не удалось открыть вложение</string>
     <string name="export_local_account">Экспортировать локальные данные</string>
     <string name="local_export_success">Локальные данные экспортированы</string>
