@@ -27,3 +27,7 @@ fun NavController.navigateToMemoEditor(memoId: String) {
     }
     navigate("${RouteName.EDIT}?memoId=${Uri.encode(memoId)}")
 }
+
+fun NavController.navigateToComments(remoteId: String) {
+    navigate("${RouteName.COMMENTS}/${Uri.encode(remoteId)}")
+}

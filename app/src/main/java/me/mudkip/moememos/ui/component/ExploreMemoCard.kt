@@ -4,7 +4,9 @@ import android.text.TextUtils
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -28,7 +30,8 @@ fun ExploreMemoCard(
             modifier = Modifier.padding(bottom = 10.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 15.dp, top = 15.dp, bottom = 10.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 15.dp, end = 6.dp, top = 4.dp)
+                    .heightIn(min = 44.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -40,11 +43,15 @@ fun ExploreMemoCard(
                 if (memo.creator != null && !TextUtils.isEmpty(memo.creator.name)) {
                     Text(
                         "@${memo.creator.name}",
-                        modifier = Modifier.padding(start = 10.dp),
+                        modifier = Modifier.padding(start = 10.dp).weight(1f),
+                        maxLines = 1,
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.outline
                     )
+                } else {
+                    Spacer(Modifier.weight(1f))
                 }
+                if (memo.commentCount != null) CommentButton(memo)
             }
 
             MemoContent(memo, previewMode = false)

@@ -21,4 +21,5 @@ data class Memo(
     override val archived: Boolean = false,
     val updatedAt: Instant? = null,
     override val location: MemoLocation? = null,
+    val commentCount: Int? = null,
 ) : MemoRepresentable
