@@ -24,6 +24,7 @@ fun TagMemoPage(
     tag: String,
     navController: NavHostController
 ) {
+    MemoBrowserShortcuts(navController)
     MemoBrowser { onMemoClick ->
         TagMemoPageContent(drawerState, tag, navController, onMemoClick)
     }

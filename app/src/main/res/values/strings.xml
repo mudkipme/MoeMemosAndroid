@@ -47,6 +47,11 @@
     <string name="save_changes_message">Do you want to save changes before exiting?</string>
     <string name="save">Save</string>
     <string name="discard">Discard</string>
+    <string name="bold">Bold</string>
+    <string name="italic">Italic</string>
+    <string name="strikethrough">Strikethrough</string>
+    <string name="numbered_list">Numbered list</string>
+    <string name="bulleted_list">Bulleted list</string>
     <string name="add_task">Add Task</string>
     <string name="add_image">Add Image</string>
     <string name="take_photo">Take Photo</string>

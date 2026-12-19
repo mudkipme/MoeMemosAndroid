@@ -2,6 +2,7 @@ package me.mudkip.moememos.ui.page.memoinput
 
 import android.content.ActivityNotFoundException
 import android.net.Uri
+import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -48,6 +49,8 @@ import me.mudkip.moememos.data.model.MemoVisibility
 import me.mudkip.moememos.data.model.ShareContent
 import me.mudkip.moememos.ext.popBackStackIfLifecycleIsResumed
 import me.mudkip.moememos.ext.suspendOnErrorMessage
+import me.mudkip.moememos.ui.ScreenShortcuts
+import me.mudkip.moememos.ui.Shortcut
 import me.mudkip.moememos.ui.page.common.LocalRootNavController
 import me.mudkip.moememos.util.extractCustomTags
 import me.mudkip.moememos.viewmodel.LocalMemos
@@ -225,18 +228,41 @@ fun MemoInputPage(
         }
     }
 
-    BackHandler {
-        handleExit()
+    val canSubmit = initialized && (text.text.isNotEmpty() || viewModel.uploadResources.isNotEmpty())
+    fun post() {
+        if (canSubmit) submit()
     }
+
+    fun format(style: MarkdownFormat) {
+        text = applyMarkdownFormatToText(text, style)
+    }
+
+    fun toggleTask() {
+        text = toggleTodoItemInText(text)
+    }
+
+    val ctrlShift = KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON
+    ScreenShortcuts(
+        Shortcut(KeyEvent.KEYCODE_ENTER, R.string.post, action = ::post),
+        Shortcut(KeyEvent.KEYCODE_S, R.string.post, action = ::post),
+        Shortcut(KeyEvent.KEYCODE_ESCAPE, R.string.close, 0, ::handleExit),
+        Shortcut(KeyEvent.KEYCODE_B, R.string.bold) { format(MarkdownFormat.BOLD) },
+        Shortcut(KeyEvent.KEYCODE_I, R.string.italic) { format(MarkdownFormat.ITALIC) },
+        Shortcut(KeyEvent.KEYCODE_X, R.string.strikethrough, ctrlShift) { format(MarkdownFormat.STRIKETHROUGH) },
+        Shortcut(KeyEvent.KEYCODE_7, R.string.numbered_list, ctrlShift) { format(MarkdownFormat.NUMBERED) },
+        Shortcut(KeyEvent.KEYCODE_8, R.string.bulleted_list, ctrlShift) { format(MarkdownFormat.BULLET) },
+        Shortcut(KeyEvent.KEYCODE_9, R.string.add_task, ctrlShift, ::toggleTask),
+    )
+    BackHandler(onBack = ::handleExit)
 
     Scaffold(
         modifier = Modifier.imePadding(),
         topBar = {
             MemoInputTopBar(
                 isEditMode = memoIdentifier != null,
-                canSubmit = initialized && (text.text.isNotEmpty() || viewModel.uploadResources.isNotEmpty()),
-                onClose = { handleExit() },
-                onSubmit = { submit() }
+                canSubmit = canSubmit,
+                onClose = ::handleExit,
+                onSubmit = ::post
             )
         },
         bottomBar = {
@@ -256,9 +282,7 @@ fun MemoInputPage(
                 onTagSelected = { tag ->
                     text = replaceSelection(text, "#$tag ")
                 },
-                onToggleTodoItem = {
-                    text = toggleTodoItemInText(text)
-                },
+                onToggleTodoItem = ::toggleTask,
                 onPickImage = {
                     pickImages.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
                 },
@@ -278,9 +302,7 @@ fun MemoInputPage(
                 },
                 showLocation = initialized && (currentAccount is Account.Local || currentAccount is Account.MemosV1),
                 onLocationClick = { showLocationDialog = true },
-                onFormat = { format ->
-                    text = applyMarkdownFormatToText(text, format)
-                }
+                onFormat = ::format
             )
         },
         snackbarHost = {
