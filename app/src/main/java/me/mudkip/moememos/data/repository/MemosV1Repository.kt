@@ -7,6 +7,7 @@ import com.skydoves.sandwich.onSuccess
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.serialization.json.JsonPrimitive
 import me.mudkip.moememos.data.api.MemosV1Api
 import me.mudkip.moememos.data.api.MemosV1CreateMemoRequest
 import me.mudkip.moememos.data.api.MemosV1Memo
@@ -26,6 +27,13 @@ import okhttp3.MediaType
 import java.time.Instant
 
 private const val PAGE_SIZE = 200
+
+data class CommentThread(
+    val parent: Memo,
+    val comments: List<Memo>,
+    internal val usesParentField: Boolean,
+    internal val space: String?,
+)
 
 class MemosV1Repository(
     private val memosApi: MemosV1Api,
@@ -54,7 +62,10 @@ class MemosV1Repository(
             tags = emptyList(),
             archived = memo.state == MemosV1State.ARCHIVED,
             updatedAt = memo.updateTime,
-            location = memo.location
+            location = memo.location,
+            commentCount = memo.commentCount ?: memo.relations.count {
+                it.type == "COMMENT" && it.relatedMemo?.name == memo.name
+            },
         )
     }
 
@@ -99,32 +110,88 @@ class MemosV1Repository(
         pageSize: Int,
         pageToken: String?
     ): ApiResponse<Pair<List<Memo>, String?>> {
-        val resp = memosApi.listMemos(pageSize, pageToken, filter = "visibility in [\"PUBLIC\", \"PROTECTED\"]")
-        if (resp !is ApiResponse.Success) {
-            return resp.mapSuccess { emptyList<Memo>() to null }
-        }
-        val users = resp.data.memos.mapNotNull { it.creator }.map { getId(it) }.toSet()
-        val userResp = coroutineScope {
-            users.map { userId ->
-                async { memosApi.getUser(userId).getOrNull() }
-            }.awaitAll()
-        }.filterNotNull()
-        val userMap = mapOf(*userResp.map { user -> user.name to user }.toTypedArray())
+        var token = pageToken
+        do {
+            val response = memosApi.listMemos(pageSize, token, filter = "visibility in [\"PUBLIC\", \"PROTECTED\"]")
+            val page = when (response) {
+                is ApiResponse.Success -> response.data
+                is ApiResponse.Failure -> return response.propagate()
+            }
+            val memos = page.memos.filter { it.parent.isNullOrEmpty() }
+            token = page.nextPageToken?.ifEmpty { null }
+            if (memos.isNotEmpty()) return ApiResponse.Success(withCreators(memos) to token)
+        } while (token != null)
+        return ApiResponse.Success(emptyList<Memo>() to null)
+    }
 
-        return resp
-            .mapSuccess { this.memos.filter { it.parent.isNullOrEmpty() }.map {
-                convertMemo(it).copy(
-                    creator = it.creator?.let { creator ->
-                        userMap[creator]?.let { user ->
-                            User(
-                                user.name,
-                                user.displayName ?: user.username,
-                                user.createTime ?: Instant.now()
-                            )
-                        }
-                    }
-                )
-            } to this.nextPageToken?.ifEmpty { null } }
+    private suspend fun withCreators(memos: List<MemosV1Memo>): List<Memo> {
+        val creators = coroutineScope {
+            memos.mapNotNull { it.creator }.distinct().map { name ->
+                async {
+                    val user = memosApi.getUser(getId(name)).getOrNull()
+                    name to User(
+                        name,
+                        user?.displayName?.takeIf { it.isNotBlank() } ?: user?.username ?: getId(name),
+                        user?.createTime ?: Instant.now(),
+                    )
+                }
+            }.awaitAll().toMap()
+        }
+        return memos.map { convertMemo(it).copy(creator = creators[it.creator]) }
+    }
+
+    suspend fun loadComments(remoteId: String): ApiResponse<CommentThread> {
+        val response = memosApi.getMemo(getId(remoteId))
+        val parent = when (response) {
+            is ApiResponse.Success -> response.data
+            is ApiResponse.Failure -> return response.propagate()
+        }
+        // 26.11.2 replaced /comments with parent on memos and always emits commentCount, even at zero.
+        val usesParent = parent.commentCount != null
+        val comments = mutableListOf<MemosV1Memo>()
+        var token: String? = null
+        do {
+            val page = if (usesParent) {
+                memosApi.listMemos(PAGE_SIZE, token, filter = "parent == ${JsonPrimitive(parent.name)}")
+            } else {
+                memosApi.listComments(getId(parent.name), PAGE_SIZE, token)
+            }
+            val data = when (page) {
+                is ApiResponse.Success -> page.data
+                is ApiResponse.Failure -> return page.propagate()
+            }
+            comments.addAll(data.memos)
+            token = data.nextPageToken
+        } while (!token.isNullOrEmpty())
+
+        val memos = withCreators(listOf(parent) + comments)
+        return ApiResponse.Success(
+            CommentThread(memos.first(), memos.drop(1).sortedByDescending { it.date }, usesParent, parent.space)
+        )
+    }
+
+    suspend fun postComment(thread: CommentThread, content: String): ApiResponse<Memo> {
+        val parent = thread.parent
+        val request = MemosV1CreateMemoRequest(
+            content = content,
+            visibility = MemosVisibility.fromMemoVisibility(parent.visibility),
+            attachments = null,
+            parent = parent.remoteId.takeIf { thread.usesParentField },
+            space = thread.space.takeIf { parent.visibility == MemoVisibility.SPACE },
+        )
+        val response = if (thread.usesParentField) {
+            memosApi.createMemo(request)
+        } else {
+            memosApi.createComment(getId(parent.remoteId), request)
+        }
+        return response.mapSuccess { convertMemo(this).copy(creator = account.toUser()) }
+    }
+
+    suspend fun deleteComment(comment: Memo): ApiResponse<Unit> {
+        if (comment.creator?.identifier != remoteUserIdentifier) {
+            return ApiResponse.exception(MoeMemosException.invalidParameter)
+        }
+        return deleteMemo(comment.remoteId)
     }
 
     override suspend fun createMemo(
@@ -225,4 +292,9 @@ class MemosV1Repository(
             )
         }
     }
+}
+
+private fun ApiResponse.Failure<*>.propagate(): ApiResponse<Nothing> = when (this) {
+    is ApiResponse.Failure.Error -> ApiResponse.Failure.Error(payload)
+    is ApiResponse.Failure.Exception -> ApiResponse.Failure.Exception(throwable)
 }

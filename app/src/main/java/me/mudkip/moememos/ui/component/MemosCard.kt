@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
@@ -53,6 +54,7 @@ import me.mudkip.moememos.data.local.entity.MemoEntity
 import me.mudkip.moememos.data.model.Account
 import me.mudkip.moememos.data.model.MemoEditGesture
 import me.mudkip.moememos.ext.icon
+import me.mudkip.moememos.ext.navigateToComments
 import me.mudkip.moememos.ext.navigateToMemoEditor
 import me.mudkip.moememos.ext.string
 import me.mudkip.moememos.ext.titleResource
@@ -190,6 +192,15 @@ fun MemosCardActionButton(
     val scope = rememberCoroutineScope()
     var showDeleteDialog by remember { mutableStateOf(false) }
     val memoLabel = stringResource(R.string.memo)
+
+    if (currentAccount is Account.MemosV1 && memo.remoteId != null) {
+        ActionIconButton(
+            label = stringResource(R.string.comments),
+            onClick = { rootNavController.navigateToComments(memo.remoteId) },
+        ) {
+            Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null)
+        }
+    }
 
     Box {
         ActionIconButton(label = stringResource(R.string.more_options), onClick = { menuExpanded = true }) {

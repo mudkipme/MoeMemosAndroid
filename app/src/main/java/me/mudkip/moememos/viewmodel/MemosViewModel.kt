@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -49,6 +50,7 @@ class MemosViewModel @Inject constructor(
     @param:ApplicationContext private val appContext: Context
 ) : ViewModel() {
 
+    val commentCounts = mutableStateMapOf<Pair<String, String>, Int>()
     var memos = mutableStateListOf<MemoEntity>()
         private set
     var tags = mutableStateListOf<String>()

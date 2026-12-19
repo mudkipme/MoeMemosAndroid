@@ -26,6 +26,7 @@ import me.mudkip.moememos.ui.page.account.AccountPage
 import me.mudkip.moememos.ui.page.account.AddAccountPage
 import me.mudkip.moememos.ui.page.login.LoginPage
 import me.mudkip.moememos.ui.page.memoinput.MemoInputPage
+import me.mudkip.moememos.ui.page.memos.CommentsPage
 import me.mudkip.moememos.ui.page.memos.MemoDetailPage
 import me.mudkip.moememos.ui.page.memos.MemosPage
 import me.mudkip.moememos.ui.page.memos.SearchPage
@@ -115,6 +116,10 @@ fun Navigation() {
                 composable("${RouteName.TAG}/{tag}") { entry ->
                     val tag = entry.arguments?.getString("tag")?.let(Uri::decode) ?: ""
                     TagMemoPage(tag = tag, navController = navController)
+                }
+
+                composable("${RouteName.COMMENTS}/{memoId}") {
+                    CommentsPage()
                 }
 
                 composable("${RouteName.MEMO_DETAIL}?memoId={memoId}") { entry ->
