@@ -116,6 +116,9 @@
     <string name="autosave_summary">Save every change on this device and sync it in the background</string>
     <string name="search_include_archived">Include archived in search</string>
     <string name="search_include_archived_summary">Search results also show matching archived memos</string>
+    <string name="save_as">Save as…</string>
+    <string name="attachment_saved">Attachment saved</string>
+    <string name="failed_to_save_attachment">Failed to save attachment</string>
     <string name="failed_to_open_attachment">Failed to open attachment</string>
     <string name="export_local_account">Export Local Data</string>
     <string name="local_export_success">Local data exported</string>

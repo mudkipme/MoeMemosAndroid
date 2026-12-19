@@ -87,6 +87,9 @@
     <string name="sync_status_sync_now">今すぐ同期</string>
     <string name="sync_status_unsynced">未同期の変更</string>
     <string name="memo_sync_pending">メモは未同期</string>
+    <string name="save_as">名前を付けて保存…</string>
+    <string name="attachment_saved">添付ファイルを保存しました</string>
+    <string name="failed_to_save_attachment">添付ファイルを保存できませんでした</string>
     <string name="failed_to_open_attachment">添付ファイルを開けませんでした</string>
     <string name="export_local_account">ローカルデータをエクスポート</string>
     <string name="local_export_success">ローカルデータをエクスポートしました</string>

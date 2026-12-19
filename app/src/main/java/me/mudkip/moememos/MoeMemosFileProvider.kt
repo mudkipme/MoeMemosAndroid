@@ -19,9 +19,9 @@ class MoeMemosFileProvider: FileProvider(
             return getUriForFile(context, authority, file)
         }
 
-        fun getFileUri(context: Context, file: File): Uri {
+        fun getFileUri(context: Context, file: File, displayName: String): Uri {
             val authority = context.packageName + ".fileprovider"
-            return getUriForFile(context, authority, file)
+            return getUriForFile(context, authority, file, displayName)
         }
     }
 

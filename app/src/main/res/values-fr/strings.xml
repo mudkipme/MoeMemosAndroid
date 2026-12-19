@@ -88,6 +88,9 @@
     <string name="sync_status_sync_now">Synchroniser maintenant</string>
     <string name="sync_status_unsynced">Modifications non synchronisées</string>
     <string name="memo_sync_pending">Memo non synchronisé</string>
+    <string name="save_as">Enregistrer sous…</string>
+    <string name="attachment_saved">Pièce jointe enregistrée</string>
+    <string name="failed_to_save_attachment">Impossible d\'enregistrer la pièce jointe</string>
     <string name="failed_to_open_attachment">Impossible d\'ouvrir la pièce jointe</string>
     <string name="export_local_account">Exporter les données locales</string>
     <string name="local_export_success">Données locales exportées</string>

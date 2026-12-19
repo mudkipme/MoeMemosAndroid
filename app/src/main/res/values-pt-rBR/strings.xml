@@ -88,6 +88,9 @@
     <string name="edit_gesture_single">Toque único</string>
     <string name="edit_gesture_double">Toque duplo</string>
     <string name="edit_gesture_long">Toque longo</string>
+    <string name="save_as">Salvar como…</string>
+    <string name="attachment_saved">Anexo salvo</string>
+    <string name="failed_to_save_attachment">Falha ao salvar anexo</string>
     <string name="failed_to_open_attachment">Falha ao abrir anexo</string>
     <string name="export_local_account">Exportar Dados Locais</string>
     <string name="local_export_success">Dados locais exportados</string>

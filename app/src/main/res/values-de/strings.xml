@@ -96,6 +96,9 @@
     <string name="sync_status_sync_now">Jetzt synchronisieren</string>
     <string name="sync_status_unsynced">Nicht synchronisierte Änderungen</string>
     <string name="memo_sync_pending">Memo nicht synchronisiert</string>
+    <string name="save_as">Speichern unter…</string>
+    <string name="attachment_saved">Anhang gespeichert</string>
+    <string name="failed_to_save_attachment">Anhang konnte nicht gespeichert werden</string>
     <string name="failed_to_open_attachment">Anhang konnte nicht geöffnet werden</string>
     <string name="export_local_account">Lokale Daten exportieren</string>
     <string name="local_export_success">Lokale Daten exportiert</string>

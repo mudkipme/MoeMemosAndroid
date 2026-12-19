@@ -88,6 +88,9 @@
     <string name="sync_status_sync_now">Şimdi senkronize et</string>
     <string name="sync_status_unsynced">Senkronize edilmemiş değişiklikler</string>
     <string name="memo_sync_pending">Not senkronize edilmedi</string>
+    <string name="save_as">Farklı kaydet…</string>
+    <string name="attachment_saved">Ek kaydedildi</string>
+    <string name="failed_to_save_attachment">Ek kaydedilemedi</string>
     <string name="failed_to_open_attachment">Ek açılamadı</string>
     <string name="export_local_account">Yerel verileri dışa aktar</string>
     <string name="local_export_success">Yerel veriler dışa aktarıldı</string>
