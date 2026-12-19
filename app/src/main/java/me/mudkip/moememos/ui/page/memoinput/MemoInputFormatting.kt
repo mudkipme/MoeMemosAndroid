@@ -3,6 +3,7 @@ package me.mudkip.moememos.ui.page.memoinput
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import me.mudkip.moememos.data.constant.LIST_ITEM_SYMBOL_LIST
+import me.mudkip.moememos.util.customTagPrefix
 
 internal enum class MarkdownFormat(
     val label: String,
@@ -157,9 +158,22 @@ internal fun applyMarkdownFormatToText(text: TextFieldValue, format: MarkdownFor
     )
 }
 
-internal fun replaceSelection(text: TextFieldValue, replacement: String): TextFieldValue {
+internal fun insertTagMarker(text: TextFieldValue): TextFieldValue {
     val start = text.selection.min
-    val end = text.selection.max
-    val updated = text.text.replaceRange(start, end, replacement)
-    return text.copy(updated, TextRange(start + replacement.length))
+    val updated = text.text.replaceRange(start, text.selection.max, "#")
+    return TextFieldValue(updated, TextRange(start + 1))
+}
+
+internal fun currentTagQuery(text: TextFieldValue): String? {
+    if (!text.selection.collapsed) return null
+    return customTagPrefix(text.text, text.selection.start)
+}
+
+internal fun completeTag(text: TextFieldValue, tag: String): TextFieldValue {
+    val query = currentTagQuery(text) ?: return text
+    val cursor = text.selection.start
+    val start = cursor - query.length
+    val end = if (text.text.getOrNull(cursor) == ' ') cursor + 1 else cursor
+    val updated = text.text.replaceRange(start, end, "$tag ")
+    return TextFieldValue(updated, TextRange(start + tag.length + 1))
 }

@@ -93,7 +93,6 @@ fun MemoInputPage(
     )) { mutableStateOf(MemoLocationChange(memo?.location)) }
     var showLocationDialog by rememberSaveable { mutableStateOf(false) }
     var visibilityMenuExpanded by remember { mutableStateOf(false) }
-    var tagMenuExpanded by remember { mutableStateOf(false) }
     // Saveable: the activity can be recreated while the camera app is in front,
     // and the result callback still needs the URI the photo was written to.
     var photoImageUri by rememberSaveable { mutableStateOf<Uri?>(null) }
@@ -274,14 +273,9 @@ fun MemoInputPage(
                 onVisibilityExpandedChange = { visibilityMenuExpanded = it },
                 onVisibilitySelected = { currentVisibility = it },
                 tags = memosViewModel.tags.toList(),
-                tagMenuExpanded = tagMenuExpanded,
-                onTagExpandedChange = { tagMenuExpanded = it },
-                onHashTagClick = {
-                    text = replaceSelection(text, "#")
-                },
-                onTagSelected = { tag ->
-                    text = replaceSelection(text, "#$tag ")
-                },
+                tagQuery = remember(text.text, text.selection) { currentTagQuery(text) },
+                onHashTagClick = { text = insertTagMarker(text) },
+                onTagSelected = { tag -> text = completeTag(text, tag) },
                 onToggleTodoItem = ::toggleTask,
                 onPickImage = {
                     pickImages.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
