@@ -7,6 +7,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -44,6 +46,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -130,6 +133,29 @@ private fun FormattingButtons(
 }
 
 @Composable
+private fun TagSuggestions(tags: List<String>, query: String, onTagSelected: (String) -> Unit) {
+    val suggestions = remember(tags, query) {
+        if (query.isEmpty()) tags else {
+            tags.filter { it.startsWith(query, ignoreCase = true) }.ifEmpty { listOf(query) }
+        }
+    }
+    key(query) {
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(suggestions, key = { it }) { tag ->
+                AssistChip(
+                    onClick = { onTagSelected(tag) },
+                    label = { Text("#$tag", maxLines = 1) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
 internal fun MemoInputBottomBar(
     currentAccount: Account?,
     currentVisibility: MemoVisibility,
@@ -138,8 +164,7 @@ internal fun MemoInputBottomBar(
     onVisibilityExpandedChange: (Boolean) -> Unit,
     onVisibilitySelected: (MemoVisibility) -> Unit,
     tags: List<String>,
-    tagMenuExpanded: Boolean,
-    onTagExpandedChange: (Boolean) -> Unit,
+    tagQuery: String?,
     onHashTagClick: () -> Unit,
     onTagSelected: (String) -> Unit,
     onToggleTodoItem: () -> Unit,
@@ -153,6 +178,11 @@ internal fun MemoInputBottomBar(
     val scrollState = rememberScrollState()
 
     BottomAppBar {
+        if (tagQuery != null && (tagQuery.isNotEmpty() || tags.isNotEmpty())) {
+            TagSuggestions(tags, tagQuery, onTagSelected)
+            return@BottomAppBar
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -200,34 +230,8 @@ internal fun MemoInputBottomBar(
                     }
                 }
 
-                if (tags.isEmpty()) {
-                    ActionIconButton(label = stringResource(R.string.tag), onClick = onHashTagClick) {
-                        Icon(Icons.Outlined.Tag, contentDescription = stringResource(R.string.tag))
-                    }
-                } else {
-                    Box {
-                        DropdownMenu(
-                            expanded = tagMenuExpanded,
-                            onDismissRequest = { onTagExpandedChange(false) },
-                            properties = PopupProperties(focusable = false)
-                        ) {
-                            tags.forEach { tag ->
-                                DropdownMenuItem(
-                                    text = { Text(tag) },
-                                    onClick = {
-                                        onTagSelected(tag)
-                                        onTagExpandedChange(false)
-                                    },
-                                    leadingIcon = {
-                                        Icon(Icons.Outlined.Tag, contentDescription = null)
-                                    }
-                                )
-                            }
-                        }
-                        ActionIconButton(label = stringResource(R.string.tags), onClick = { onTagExpandedChange(!tagMenuExpanded) }) {
-                            Icon(Icons.Outlined.Tag, contentDescription = stringResource(R.string.tag))
-                        }
-                    }
+                ActionIconButton(label = stringResource(R.string.tag), onClick = onHashTagClick) {
+                    Icon(Icons.Outlined.Tag, contentDescription = stringResource(R.string.tag))
                 }
 
                 ActionIconButton(label = stringResource(R.string.add_task), onClick = onToggleTodoItem) {

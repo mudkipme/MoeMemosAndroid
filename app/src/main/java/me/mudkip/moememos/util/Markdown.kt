@@ -32,16 +32,25 @@ private val customTagExcludedTypes = setOf(
     GFMTokenTypes.GFM_AUTOLINK
 )
 
-internal fun findCustomTagMatches(text: String): Sequence<MatchResult> {
-    return customTagPattern.findAll(text).filter { match ->
-        var backslashCount = 0
-        var index = match.range.first - 1
-        while (index >= 0 && text[index] == '\\') {
-            backslashCount++
-            index--
-        }
-        backslashCount % 2 == 0
+private fun isEscapedHash(text: String, hash: Int): Boolean {
+    var index = hash
+    while (index > 0 && text[index - 1] == '\\') {
+        index--
     }
+    return (hash - index) % 2 != 0
+}
+
+internal fun findCustomTagMatches(text: String): Sequence<MatchResult> {
+    return customTagPattern.findAll(text).filterNot { isEscapedHash(text, it.range.first) }
+}
+
+internal fun customTagPrefix(text: String, cursor: Int): String? {
+    val hash = text.lastIndexOf('#', cursor - 1)
+    if (hash < 0 || isEscapedHash(text, hash)) return null
+    if (cursor == hash + 1) return ""
+    val match = customTagPattern.matchAt(text, hash) ?: return null
+    if (cursor > match.range.last + 1) return null
+    return text.substring(hash + 1, cursor)
 }
 
 internal fun getCustomTagName(matchResult: MatchResult): String {

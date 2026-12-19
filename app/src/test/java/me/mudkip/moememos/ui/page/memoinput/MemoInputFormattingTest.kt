@@ -22,6 +22,39 @@ class MemoInputFormattingTest {
     private fun enter(textWithCursor: String) = render(handleEnterInText(field(textWithCursor)))
 
     @Test
+    fun tagButtonStartsTagAtSelection() {
+        val text = TextFieldValue("one two three", TextRange(7, 4))
+        val marked = insertTagMarker(text)
+        assertEquals("one #| three", render(marked))
+        assertEquals("", currentTagQuery(marked))
+        assertEquals("one #two |three", render(completeTag(marked, "two")))
+    }
+
+    @Test
+    fun tagQueryUsesThePrefixAtTheCursor() {
+        assertEquals("", currentTagQuery(field("text #|")))
+        assertEquals("旅行/東", currentTagQuery(field("#first\n#旅行/東| #last")))
+        assertEquals("a-b_1", currentTagQuery(field("#a-b_1|")))
+        assertNull(currentTagQuery(field("\\#escaped|")))
+        assertNull(currentTagQuery(TextFieldValue("#one", TextRange(1, 4))))
+    }
+
+    @Test
+    fun leavingTagEndsSuggestions() {
+        for (input in listOf("|#tag", "#tag |", "#tag\n|", "#tag,|", "#tag next|", "plain|")) {
+            assertNull(input, currentTagQuery(field(input)))
+        }
+    }
+
+    @Test
+    fun choosingTagCompletesPrefixAndEndsSuggestions() {
+        val completed = completeTag(field("#first #wo|"), "Work")
+        assertEquals("#first #Work |", render(completed))
+        assertNull(currentTagQuery(completed))
+        assertEquals("#Work |next", render(completeTag(field("#|next"), "Work")))
+    }
+
+    @Test
     fun continuesNumberedList() {
         assertEquals("1. Bread\n2. |", enter("1. Bread|"))
     }
