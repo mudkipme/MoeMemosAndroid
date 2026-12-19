@@ -4,6 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
+import android.view.Menu
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -14,6 +17,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.fragment.app.FragmentActivity
 import dagger.hilt.android.AndroidEntryPoint
+import me.mudkip.moememos.ui.KeyboardShortcuts
+import me.mudkip.moememos.ui.LocalKeyboardShortcuts
 import me.mudkip.moememos.ui.page.common.Navigation
 import me.mudkip.moememos.ui.security.AppLockGate
 import me.mudkip.moememos.util.AppLanguage
@@ -36,6 +41,16 @@ class MainActivity : FragmentActivity() {
         const val EXTRA_MEMO_ID = "memoId"
     }
 
+    private val shortcuts = KeyboardShortcuts()
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        shortcuts.dispatch(event) || super.dispatchKeyEvent(event)
+
+    override fun onProvideKeyboardShortcuts(data: MutableList<KeyboardShortcutGroup>, menu: Menu?, deviceId: Int) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        shortcuts.provide(this, data)
+    }
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguage.wrap(newBase))
     }
@@ -51,6 +66,7 @@ class MainActivity : FragmentActivity() {
         }
         setContent {
             CompositionLocalProvider(
+                LocalKeyboardShortcuts provides shortcuts,
                 LocalUserState provides userStateViewModel,
                 LocalMemos provides memosViewModel
             ) {

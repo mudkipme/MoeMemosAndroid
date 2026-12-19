@@ -59,6 +59,7 @@ fun MemoDetailPage(
     navController: NavHostController,
     memoIdentifier: String
 ) {
+    MemoBrowserShortcuts(navController)
     val lifecycleOwner = LocalLifecycleOwner.current
     MemoDetailContent(memoIdentifier) {
         navController.popBackStackIfLifecycleIsResumed(lifecycleOwner)

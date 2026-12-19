@@ -1,16 +1,21 @@
 package me.mudkip.moememos.ui.page.memos
 
 import android.net.Uri
+import android.view.KeyEvent
 import androidx.compose.material3.DrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
+import me.mudkip.moememos.R
 import me.mudkip.moememos.data.model.Account
-import me.mudkip.moememos.ui.page.common.RouteName
+import me.mudkip.moememos.ui.ScreenShortcuts
+import me.mudkip.moememos.ui.Shortcut
+import me.mudkip.moememos.ui.page.common.LocalRootNavController
 import me.mudkip.moememos.ui.page.common.MemosNavHost
+import me.mudkip.moememos.ui.page.common.RouteName
 import me.mudkip.moememos.viewmodel.LocalUserState
 
 @Composable
@@ -38,6 +43,7 @@ fun MemosNavigation(
         composable(
             RouteName.ARCHIVED
         ) {
+            MemoBrowserShortcuts(navController)
             ArchivedMemoPage(
                 drawerState = drawerState
             )
@@ -57,6 +63,7 @@ fun MemosNavigation(
             RouteName.EXPLORE
         ) {
             if (hasExplore) {
+                MemoBrowserShortcuts(navController)
                 ExplorePage(
                     drawerState = drawerState
                 )
@@ -76,4 +83,16 @@ fun MemosNavigation(
             SearchPage(navController = navController)
         }
     }
+}
+
+@Composable
+internal fun MemoBrowserShortcuts(
+    navController: NavHostController,
+    onSearch: () -> Unit = { navController.navigate(RouteName.SEARCH) },
+) {
+    val rootNavController = LocalRootNavController.current
+    ScreenShortcuts(
+        Shortcut(KeyEvent.KEYCODE_N, R.string.new_memo) { rootNavController.navigate(RouteName.INPUT) },
+        Shortcut(KeyEvent.KEYCODE_F, R.string.search, action = onSearch),
+    )
 }

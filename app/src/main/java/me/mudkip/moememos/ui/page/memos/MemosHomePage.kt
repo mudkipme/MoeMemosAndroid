@@ -42,6 +42,7 @@ fun MemosHomePage(
     drawerState: DrawerState? = null,
     navController: NavHostController
 ) {
+    MemoBrowserShortcuts(navController)
     MemoBrowser { onMemoClick ->
         MemosHomePageContent(drawerState, navController, onMemoClick)
     }

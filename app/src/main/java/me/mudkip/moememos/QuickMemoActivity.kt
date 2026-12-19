@@ -5,6 +5,9 @@ import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
+import android.view.Menu
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -52,6 +55,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,6 +80,10 @@ import kotlinx.coroutines.delay
 import me.mudkip.moememos.data.model.MemoVisibility
 import me.mudkip.moememos.ext.icon
 import me.mudkip.moememos.ext.titleResource
+import me.mudkip.moememos.ui.KeyboardShortcuts
+import me.mudkip.moememos.ui.LocalKeyboardShortcuts
+import me.mudkip.moememos.ui.ScreenShortcuts
+import me.mudkip.moememos.ui.Shortcut
 import me.mudkip.moememos.ui.theme.MoeMemosTheme
 import me.mudkip.moememos.util.AppLanguage
 import me.mudkip.moememos.viewmodel.QuickMemoAccountState
@@ -89,6 +97,16 @@ internal fun extractProcessText(intent: Intent?): String? =
 @AndroidEntryPoint
 class QuickMemoActivity : ComponentActivity() {
     private val viewModel: QuickMemoViewModel by viewModels()
+
+    private val shortcuts = KeyboardShortcuts()
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        shortcuts.dispatch(event) || super.dispatchKeyEvent(event)
+
+    override fun onProvideKeyboardShortcuts(data: MutableList<KeyboardShortcutGroup>, menu: Menu?, deviceId: Int) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        shortcuts.provide(this, data)
+    }
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguage.wrap(newBase))
@@ -112,13 +130,15 @@ class QuickMemoActivity : ComponentActivity() {
         )
 
         setContent {
-            MoeMemosTheme {
-                QuickMemoOverlay(
-                    viewModel = viewModel,
-                    onDismiss = ::finishOverlay,
-                    onSaved = ::finishOverlay,
-                    onOpenApp = ::openMainApp,
-                )
+            CompositionLocalProvider(LocalKeyboardShortcuts provides shortcuts) {
+                MoeMemosTheme {
+                    QuickMemoOverlay(
+                        viewModel = viewModel,
+                        onDismiss = ::finishOverlay,
+                        onSaved = ::finishOverlay,
+                        onOpenApp = ::openMainApp,
+                    )
+                }
             }
         }
     }
@@ -299,6 +319,10 @@ private fun QuickMemoCard(
                 }
 
                 is QuickMemoAccountState.Authenticated -> {
+                    ScreenShortcuts(
+                        Shortcut(KeyEvent.KEYCODE_ENTER, R.string.save, action = onSave),
+                        Shortcut(KeyEvent.KEYCODE_S, R.string.save, action = onSave),
+                    )
                     LaunchedEffect(uiState.focusRequestVersion) {
                         if (uiState.focusRequestVersion > 0) {
                             delay(100)

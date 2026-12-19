@@ -68,9 +68,11 @@ fun SearchPage(
 
     CompositionLocalProvider(LocalArchivedMemos provides archivedViewModel) {
         MemoBrowser { onMemoClick ->
+            val focusRequester = remember { FocusRequester() }
+            MemoBrowserShortcuts(navController) { focusRequester.requestFocus() }
             Scaffold(
                 topBar = {
-                    MemoSearchBar(searchText) {
+                    MemoSearchBar(searchText, focusRequester) {
                         navController.popBackStackIfLifecycleIsResumed(lifecycleOwner)
                     }
                 },
@@ -94,8 +96,11 @@ fun SearchPage(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun MemoSearchBar(searchText: TextFieldState, onBack: () -> Unit) {
-    val focusRequester = remember { FocusRequester() }
+internal fun MemoSearchBar(
+    searchText: TextFieldState,
+    focusRequester: FocusRequester = remember { FocusRequester() },
+    onBack: () -> Unit,
+) {
     val focusManager = LocalFocusManager.current
     SearchBar(
         state = rememberSearchBarState(),

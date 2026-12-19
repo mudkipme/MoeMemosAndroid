@@ -1,5 +1,7 @@
 package me.mudkip.moememos.ui
 
+import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
@@ -55,6 +57,8 @@ import me.mudkip.moememos.ui.page.memos.PagingStatus
 import me.mudkip.moememos.ui.page.settings.SettingSwitchItem
 import me.mudkip.moememos.ui.util.edgeToEdgeContentPadding
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -113,6 +117,37 @@ class UiComponentsTest {
         }
         compose.onNodeWithContentDescription("More options").performClick()
         compose.runOnIdle { assertEquals(1, clicks) }
+    }
+
+    @Test fun shortcutsMatchExactModifiersOnceAndLeaveWithTheScreen() {
+        val shortcuts = KeyboardShortcuts()
+        var editing by mutableStateOf(true)
+        var posts = 0
+        compose.setContent {
+            CompositionLocalProvider(LocalKeyboardShortcuts provides shortcuts) {
+                if (editing) {
+                    ScreenShortcuts(Shortcut(KeyEvent.KEYCODE_ENTER, R.string.post) { posts++ })
+                }
+            }
+        }
+        fun enter(modifiers: Int) = KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER, 0, modifiers)
+        val ctrlEnter = enter(KeyEvent.META_CTRL_ON)
+        compose.runOnIdle {
+            val groups = mutableListOf<KeyboardShortcutGroup>()
+            shortcuts.provide(context, groups)
+            assertEquals(KeyEvent.KEYCODE_ENTER, groups.single().items.single().keycode)
+            assertFalse(shortcuts.dispatch(enter(0)))
+            assertFalse(shortcuts.dispatch(enter(KeyEvent.META_CTRL_ON or KeyEvent.META_ALT_ON)))
+            assertTrue(shortcuts.dispatch(ctrlEnter))
+            assertTrue(shortcuts.dispatch(KeyEvent.changeTimeRepeat(ctrlEnter, 1, 1)))
+            assertTrue(shortcuts.dispatch(KeyEvent.changeAction(ctrlEnter, KeyEvent.ACTION_UP)))
+            assertEquals(1, posts)
+            editing = false
+        }
+        compose.runOnIdle {
+            assertFalse(shortcuts.dispatch(ctrlEnter))
+            assertEquals(1, posts)
+        }
     }
 
     @Test fun searchRestoresItsQueryAndClearActionRemovesIt() {
