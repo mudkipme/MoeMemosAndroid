@@ -96,6 +96,7 @@ class MemosV0Repository (
         tags: List<String>?,
         pinned: Boolean?,
         archived: Boolean?,
+        createdAt: Instant?,
         location: MemoLocationChange?
     ): ApiResponse<Memo> {
         var touched = false
@@ -109,7 +110,7 @@ class MemosV0Repository (
                 return result
             }
         }
-        if (content != null || visibility != null || resourceRemoteIds != null || archived != null) {
+        if (content != null || visibility != null || resourceRemoteIds != null || archived != null || createdAt != null) {
             touched = true
             val memosVisibility = visibility?.let { v -> MemosVisibility.fromMemoVisibility(v) }
             val resourceIdList = resourceRemoteIds?.map { it.toLong() }
@@ -120,6 +121,7 @@ class MemosV0Repository (
                 remoteId.toLong(),
                 MemosV0PatchMemoInput(
                     id = remoteId.toLong(),
+                    createdTs = createdAt?.epochSecond,
                     content = content,
                     visibility = memosVisibility,
                     resourceIdList = resourceIdList,

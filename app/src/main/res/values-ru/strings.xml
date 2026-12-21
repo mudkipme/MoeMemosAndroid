@@ -142,4 +142,10 @@
     <string name="location_unavailable">Не удалось определить текущее местоположение. Повторите попытку или введите координаты вручную.</string>
     <string name="location_settings">Настройки местоположения</string>
     <string name="location_no_map_app">Нет доступного приложения карт или браузера.</string>
+    <string name="memo_date">Дата и время</string>
+    <string name="next">Далее</string>
+    <string name="select_time">Выберите время</string>
+    <string name="switch_to_text_input">Переключить на текстовый ввод</string>
+    <string name="switch_to_clock_input">Переключить на циферблат</string>
+    <string name="clear_date">Сбросить дату</string>
 </resources>

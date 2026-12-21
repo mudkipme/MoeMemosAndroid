@@ -141,4 +141,10 @@
     <string name="location_unavailable">Geçerli konumunuz alınamadı. Tekrar deneyin veya koordinatları elle girin.</string>
     <string name="location_settings">Konum ayarları</string>
     <string name="location_no_map_app">Kullanılabilir harita uygulaması veya tarayıcı yok.</string>
+    <string name="memo_date">Tarih ve saat</string>
+    <string name="next">İleri</string>
+    <string name="select_time">Saat seç</string>
+    <string name="switch_to_text_input">Metin girişine geç</string>
+    <string name="switch_to_clock_input">Saat girişine geç</string>
+    <string name="clear_date">Tarihi temizle</string>
 </resources>

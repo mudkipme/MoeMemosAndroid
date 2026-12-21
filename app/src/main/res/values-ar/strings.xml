@@ -200,4 +200,10 @@
     <string name="sync_resource_failed">تعذرت مزامنة المورد</string>
     <string name="sync_delete_resource_failed">تعذر حذف المورد من الخادم</string>
     <string name="attachment_upload_failed">تعذر رفع مرفق واحد أو أكثر أثناء المزامنة</string>
+    <string name="memo_date">التاريخ والوقت</string>
+    <string name="next">التالي</string>
+    <string name="select_time">اختر الوقت</string>
+    <string name="switch_to_text_input">التبديل إلى إدخال النص</string>
+    <string name="switch_to_clock_input">التبديل إلى إدخال الساعة</string>
+    <string name="clear_date">مسح التاريخ</string>
 </resources>

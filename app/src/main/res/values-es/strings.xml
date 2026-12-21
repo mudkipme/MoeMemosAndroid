@@ -200,4 +200,10 @@
     <string name="sync_resource_failed">No se ha podido sincronizar el recurso</string>
     <string name="sync_delete_resource_failed">No se ha podido eliminar el recurso del servidor</string>
     <string name="attachment_upload_failed">No se han podido subir uno o más archivos adjuntos durante la sincronización</string>
+    <string name="memo_date">Fecha y hora</string>
+    <string name="next">Siguiente</string>
+    <string name="select_time">Seleccionar hora</string>
+    <string name="switch_to_text_input">Cambiar a entrada de texto</string>
+    <string name="switch_to_clock_input">Cambiar a entrada de reloj</string>
+    <string name="clear_date">Borrar fecha</string>
 </resources>

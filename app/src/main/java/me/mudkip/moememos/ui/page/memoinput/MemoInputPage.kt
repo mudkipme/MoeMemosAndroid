@@ -56,6 +56,7 @@ import me.mudkip.moememos.util.extractCustomTags
 import me.mudkip.moememos.viewmodel.LocalMemos
 import me.mudkip.moememos.viewmodel.LocalUserState
 import me.mudkip.moememos.viewmodel.MemoInputViewModel
+import java.time.Instant
 
 private const val MaxSelectableImages = 100
 
@@ -91,7 +92,11 @@ fun MemoInputPage(
         save = { Json.encodeToString(it.value) },
         restore = { MemoLocationChange(Json.decodeFromString<MemoLocation?>(it)) }
     )) { mutableStateOf(MemoLocationChange(memo?.location)) }
+    var memoDateMillis by rememberSaveable { mutableStateOf(memo?.date?.toEpochMilli()) }
+    val memoDate = memoDateMillis?.let { Instant.ofEpochMilli(it) }
     var showLocationDialog by rememberSaveable { mutableStateOf(false) }
+    var showDateTimeDialog by rememberSaveable { mutableStateOf(false) }
+    var datePickerInitialMillis by rememberSaveable { mutableStateOf<Long?>(null) }
     var visibilityMenuExpanded by remember { mutableStateOf(false) }
     // Saveable: the activity can be recreated while the camera app is in front,
     // and the result callback still needs the URI the photo was written to.
@@ -105,6 +110,11 @@ fun MemoInputPage(
         setOf("text/")
     }
 
+    fun openDateTimeDialog() {
+        datePickerInitialMillis = (memoDate ?: Instant.now()).toEpochMilli()
+        showDateTimeDialog = true
+    }
+
     // An existing memo nothing was changed in. Autosave must not write it back on Send/Back: if the
     // text is older than the database (see `baseline`), writing it would revert newer changes.
     fun isUntouchedExistingMemo(): Boolean {
@@ -113,6 +123,7 @@ fun MemoInputPage(
             text.text == base.content &&
             currentVisibility == base.visibility &&
             locationState.value == base.location &&
+            memoDate == base.date &&
             viewModel.uploadResources.size == base.resources.size
     }
 
@@ -126,7 +137,7 @@ fun MemoInputPage(
         }
 
         if (autosaveEnabled) {
-            viewModel.flushAutosave(text.text, currentVisibility, tags.toList(), clearDraftOnCreate = shareContent == null, location = locationState.value).suspendOnSuccess {
+            viewModel.flushAutosave(text.text, currentVisibility, tags.toList(), clearDraftOnCreate = shareContent == null, location = locationState.value, createdAt = memoDate).suspendOnSuccess {
                 exiting = true
                 memosViewModel.refreshLocalSnapshot()
                 navController.popBackStack()
@@ -137,7 +148,7 @@ fun MemoInputPage(
         }
 
         baseline?.let {
-            viewModel.editMemo(it.identifier, text.text, currentVisibility, tags.toList(), locationState.value).suspendOnSuccess {
+            viewModel.editMemo(it.identifier, text.text, currentVisibility, tags.toList(), locationState.value, createdAt = memoDate).suspendOnSuccess {
                 memosViewModel.refreshLocalSnapshot()
                 navController.popBackStack()
             }.suspendOnErrorMessage { message ->
@@ -146,10 +157,11 @@ fun MemoInputPage(
             return@launch
         }
 
-        viewModel.createMemo(text.text, currentVisibility, tags.toList(), locationState.value).suspendOnSuccess {
+        viewModel.createMemo(text.text, currentVisibility, tags.toList(), locationState.value, createdAt = memoDate).suspendOnSuccess {
             exiting = true
             text = TextFieldValue("")
             locationState = MemoLocationChange(null)
+            memoDateMillis = null
             viewModel.updateDraft("")
             memosViewModel.refreshLocalSnapshot()
             navController.popBackStack()
@@ -173,7 +185,8 @@ fun MemoInputPage(
                         currentVisibility,
                         extractCustomTags(text.text).toList(),
                         clearDraftOnCreate = shareContent == null,
-                        location = locationState.value
+                        location = locationState.value,
+                        createdAt = memoDate
                     )
                 }
                 exiting = true
@@ -182,7 +195,7 @@ fun MemoInputPage(
             }
             return
         }
-        if (text.text != initialContent || locationState.value != baseline?.location || currentVisibility != (baseline?.visibility ?: defaultVisibility) || viewModel.uploadResources.size != (baseline?.resources?.size ?: 0)) {
+        if (text.text != initialContent || locationState.value != baseline?.location || memoDate != baseline?.date || currentVisibility != (baseline?.visibility ?: defaultVisibility) || viewModel.uploadResources.size != (baseline?.resources?.size ?: 0)) {
             showExitConfirmation = true
         } else {
             navController.popBackStackIfLifecycleIsResumed(lifecycleOwner)
@@ -294,6 +307,8 @@ fun MemoInputPage(
                         }
                     }
                 },
+                showDate = initialized,
+                onDateClick = ::openDateTimeDialog,
                 showLocation = initialized && (currentAccount is Account.Local || currentAccount is Account.MemosV1),
                 onLocationClick = { showLocationDialog = true },
                 onFormat = ::format
@@ -329,8 +344,26 @@ fun MemoInputPage(
             },
             uploadResources = viewModel.uploadResources.toList(),
             inputViewModel = viewModel,
+            date = memoDate,
+            onDateClick = ::openDateTimeDialog,
+            onDateClear = if (memoIdentifier == null && autosaveIdentifier == null) {
+                { memoDateMillis = null }
+            } else {
+                null
+            },
             location = locationState.value,
             onLocationClick = { showLocationDialog = true }
+        )
+    }
+
+    if (showDateTimeDialog) {
+        MemoDateTimeDialog(
+            initialDate = Instant.ofEpochMilli(datePickerInitialMillis ?: Instant.now().toEpochMilli()),
+            onConfirm = { picked ->
+                memoDateMillis = picked.toEpochMilli()
+                showDateTimeDialog = false
+            },
+            onDismiss = { showDateTimeDialog = false }
         )
     }
 
@@ -356,6 +389,7 @@ fun MemoInputPage(
                 exiting = true
                 text = TextFieldValue("")
                 locationState = MemoLocationChange(null)
+                memoDateMillis = null
                 if (memoIdentifier == null && shareContent == null) viewModel.updateDraft("")
                 navController.popBackStackIfLifecycleIsResumed(lifecycleOwner)
             },
@@ -380,6 +414,7 @@ fun MemoInputPage(
                     initialContent = fresh.content
                     currentVisibility = fresh.visibility
                     locationState = MemoLocationChange(fresh.location)
+                    memoDateMillis = fresh.date.toEpochMilli()
                     viewModel.uploadResources.clear()
                     viewModel.uploadResources.addAll(fresh.resources)
                     text = TextFieldValue(fresh.content, TextRange(fresh.content.length))
@@ -412,7 +447,7 @@ fun MemoInputPage(
 
     // Restarts per change; a restart cancels a previous run still waiting for the autosave mutex,
     // so at most one write runs and one (the newest) waits.
-    LaunchedEffect(initialized, autosaveEnabled, text.text, currentVisibility, locationState.value, viewModel.uploadResources.size) {
+    LaunchedEffect(initialized, autosaveEnabled, text.text, currentVisibility, locationState.value, memoDateMillis, viewModel.uploadResources.size) {
         if (!initialized || !autosaveEnabled) {
             return@LaunchedEffect
         }
@@ -429,7 +464,8 @@ fun MemoInputPage(
             currentVisibility,
             extractCustomTags(text.text).toList(),
             clearDraftOnCreate = shareContent == null,
-            location = locationState.value
+            location = locationState.value,
+            createdAt = memoDate
         ).suspendOnSuccess {
             autosaveIdentifier = data.identifier
         }
@@ -445,7 +481,8 @@ fun MemoInputPage(
                     currentVisibility,
                     extractCustomTags(text.text).toList(),
                     clearDraftOnCreate = shareContent == null,
-                    location = locationState.value
+                    location = locationState.value,
+                    createdAt = memoDate
                 )
             }
         }

@@ -173,4 +173,10 @@
     <string name="location_unavailable">Không thể lấy vị trí hiện tại của bạn. Hãy thử lại hoặc nhập tọa độ thủ công.</string>
     <string name="location_settings">Cài đặt vị trí</string>
     <string name="location_no_map_app">Không có ứng dụng bản đồ hoặc trình duyệt nào.</string>
+    <string name="memo_date">Ngày &amp; giờ</string>
+    <string name="next">Tiếp theo</string>
+    <string name="select_time">Chọn giờ</string>
+    <string name="switch_to_text_input">Chuyển sang nhập văn bản</string>
+    <string name="switch_to_clock_input">Chuyển sang đồng hồ</string>
+    <string name="clear_date">Xóa ngày</string>
 </resources>
