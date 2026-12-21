@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Login
@@ -29,6 +29,7 @@ import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -52,29 +53,30 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.navigation.NavHostController
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
 import com.skydoves.sandwich.suspendOnSuccess
 import kotlinx.coroutines.launch
 import me.mudkip.moememos.R
 import me.mudkip.moememos.data.mtls.MtlsManager
 import me.mudkip.moememos.ext.popBackStackIfLifecycleIsResumed
+import me.mudkip.moememos.ext.replaceAll
 import me.mudkip.moememos.ext.string
 import me.mudkip.moememos.ext.suspendOnErrorMessage
 import me.mudkip.moememos.ui.component.Markdown
 import me.mudkip.moememos.ui.util.rememberLocalNetworkPermissionRequest
-import me.mudkip.moememos.ui.page.common.RouteName
+import me.mudkip.moememos.ui.page.common.AppRoute
 import me.mudkip.moememos.viewmodel.LocalUserState
 import me.mudkip.moememos.viewmodel.LoginCompatibility
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun LoginPage(
-    navController: NavHostController
+    backStack: NavBackStack<NavKey>
 ) {
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val coroutineScope = rememberCoroutineScope()
@@ -92,9 +94,7 @@ fun LoginPage(
         mutableStateOf(TextFieldValue())
     }
 
-    var accessToken by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue())
-    }
+    val accessToken = rememberTextFieldState()
 
     val context = LocalContext.current
 
@@ -112,7 +112,8 @@ fun LoginPage(
     }
 
     fun login(allowHigherV1Version: Boolean = false) = coroutineScope.launch {
-        if (host.text.isBlank() || accessToken.text.isBlank()) {
+        val tokenText = accessToken.text.toString()
+        if (host.text.isBlank() || tokenText.isBlank()) {
             snackbarState.showSnackbar(R.string.fill_login_form.string)
             return@launch
         }
@@ -138,17 +139,12 @@ fun LoginPage(
 
         val resp = userStateViewModel.loginMemosWithAccessToken(
             host = sanitizedHost,
-            accessToken = accessToken.text.trim(),
+            accessToken = tokenText.trim(),
             accountLabel = accountLabel.text,
             allowHigherV1Version = allowHigherV1Version,
         )
         resp.suspendOnSuccess {
-            navController.navigate(RouteName.MEMOS) {
-                popUpTo(navController.graph.id) {
-                    inclusive = true
-                }
-                launchSingleTop = true
-            }
+            backStack.replaceAll(AppRoute.Memos)
         }
             .suspendOnErrorMessage {
                 snackbarState.showSnackbar(it)
@@ -191,7 +187,7 @@ fun LoginPage(
                 navigationIcon = {
                     if (userStateViewModel.currentUser != null) {
                         IconButton(onClick = {
-                            navController.popBackStackIfLifecycleIsResumed(lifecycleOwner)
+                            backStack.popBackStackIfLifecycleIsResumed(lifecycleOwner)
                         }) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
@@ -304,7 +300,7 @@ fun LoginPage(
                     )
                 )
 
-                OutlinedTextField(
+                OutlinedSecureTextField(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp)
@@ -315,10 +311,7 @@ fun LoginPage(
                                 }
                             }
                         },
-                    value = accessToken,
-                    onValueChange = { accessToken = it },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
+                    state = accessToken,
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Outlined.PermIdentity,
@@ -334,7 +327,7 @@ fun LoginPage(
                         keyboardType = KeyboardType.Password,
                         imeAction = ImeAction.Go
                     ),
-                    keyboardActions = KeyboardActions(onGo = { login() })
+                    onKeyboardAction = { login() }
                 )
                 Column(
                     modifier = Modifier.padding(top = 16.dp)

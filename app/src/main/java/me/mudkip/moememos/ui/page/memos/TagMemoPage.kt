@@ -12,21 +12,23 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.navigation.NavHostController
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.launch
 import me.mudkip.moememos.R
+import me.mudkip.moememos.ext.navigateSingleTop
 import me.mudkip.moememos.ext.string
-import me.mudkip.moememos.ui.page.common.RouteName
+import me.mudkip.moememos.ui.page.common.AppRoute
 
 @Composable
 fun TagMemoPage(
     drawerState: DrawerState? = null,
     tag: String,
-    navController: NavHostController
+    backStack: NavBackStack<NavKey>
 ) {
-    MemoBrowserShortcuts(navController)
+    MemoBrowserShortcuts(backStack)
     MemoBrowser { onMemoClick ->
-        TagMemoPageContent(drawerState, tag, navController, onMemoClick)
+        TagMemoPageContent(drawerState, tag, backStack, onMemoClick)
     }
 }
 
@@ -35,7 +37,7 @@ fun TagMemoPage(
 private fun TagMemoPageContent(
     drawerState: DrawerState? = null,
     tag: String,
-    navController: NavHostController,
+    backStack: NavBackStack<NavKey>,
     onMemoClick: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -64,10 +66,7 @@ private fun TagMemoPageContent(
                     if (normalizeTag(clickedTag) == normalizedCurrentTag) {
                         return@MemosList
                     }
-                    navController.navigate("${RouteName.TAG}/${java.net.URLEncoder.encode(clickedTag, "UTF-8")}") {
-                        launchSingleTop = true
-                        restoreState = true
-                    }
+                    backStack.navigateSingleTop(AppRoute.Tag(clickedTag))
                 }
             )
         }

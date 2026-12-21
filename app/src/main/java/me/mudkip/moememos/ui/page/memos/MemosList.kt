@@ -1,6 +1,5 @@
 package me.mudkip.moememos.ui.page.memos
 
-import android.net.Uri
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.res.stringResource
@@ -40,9 +39,9 @@ import me.mudkip.moememos.ext.settingsDataStore
 import me.mudkip.moememos.ext.string
 import me.mudkip.moememos.ui.component.ArchivedMemoCard
 import me.mudkip.moememos.ui.component.MemosCard
-import me.mudkip.moememos.ui.page.common.LocalRootNavController
+import me.mudkip.moememos.ui.page.common.AppRoute
+import me.mudkip.moememos.ui.page.common.LocalRootNavBackStack
 import me.mudkip.moememos.ui.util.edgeToEdgeContentPadding
-import me.mudkip.moememos.ui.page.common.RouteName
 import me.mudkip.moememos.util.hasCustomTag
 import me.mudkip.moememos.util.memoMatchesSearch
 import me.mudkip.moememos.viewmodel.LocalMemos
@@ -64,7 +63,7 @@ fun MemosList(
     archivedResults: List<MemoEntity> = emptyList(),
 ) {
     val context = LocalContext.current
-    val navController = LocalRootNavController.current
+    val backStack = LocalRootNavBackStack.current
     val viewModel = LocalMemos.current
     val userStateViewModel = LocalUserState.current
     val currentAccount by userStateViewModel.currentAccount.collectAsStateWithLifecycle()
@@ -151,9 +150,7 @@ fun MemosList(
                     onClick = { selectedMemo ->
                         if (onMemoClick != null) {
                             onMemoClick(selectedMemo.identifier)
-                        } else navController.navigate(
-                            "${RouteName.MEMO_DETAIL}?memoId=${Uri.encode(selectedMemo.identifier)}"
-                        )
+                        } else backStack.add(AppRoute.MemoDetail(selectedMemo.identifier))
                     },
                     editGesture = editGesture ?: MemoEditGesture.NONE,
                     previewMode = true,

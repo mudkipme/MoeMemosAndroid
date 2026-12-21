@@ -4,8 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,20 +63,15 @@ private fun SettingRow(
     enabled: Boolean,
     modifier: Modifier,
 ) {
-    val contentColor = MaterialTheme.colorScheme.onSurface
-    val secondaryColor = MaterialTheme.colorScheme.onSurfaceVariant
     ListItem(
         modifier = modifier,
-        headlineContent = { Text(text) },
+        enabled = enabled,
         supportingContent = subtitle?.takeIf { it.isNotBlank() }?.let {
             { Text(it) }
         },
         leadingContent = { Icon(icon, contentDescription = null) },
         trailingContent = trailingContent,
-        colors = ListItemDefaults.colors(
-            headlineColor = if (enabled) contentColor else contentColor.copy(alpha = 0.38f),
-            supportingColor = if (enabled) secondaryColor else contentColor.copy(alpha = 0.38f),
-            leadingIconColor = if (enabled) secondaryColor else contentColor.copy(alpha = 0.38f),
-        ),
-    )
+    ) {
+        Text(text)
+    }
 }

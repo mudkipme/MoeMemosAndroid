@@ -1,13 +1,13 @@
 package me.mudkip.moememos.data.local.entity
 
-import androidx.room.Embedded
-import androidx.room.Relation
+import androidx.room3.Embedded
+import androidx.room3.Relation
 
 data class MemoWithResources(
     @Embedded val memo: MemoEntity,
     @Relation(
-        parentColumn = "identifier",
-        entityColumn = "memoId"
+        parentColumns = ["identifier"],
+        entityColumns = ["memoId"]
     )
     val resources: List<ResourceEntity>
 )

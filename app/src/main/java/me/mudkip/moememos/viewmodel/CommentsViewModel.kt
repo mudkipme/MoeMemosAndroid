@@ -7,6 +7,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.skydoves.sandwich.ApiResponse
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import me.mudkip.moememos.R
@@ -16,14 +19,18 @@ import me.mudkip.moememos.data.repository.MemosV1Repository
 import me.mudkip.moememos.data.service.AccountService
 import me.mudkip.moememos.ext.getErrorMessage
 import me.mudkip.moememos.ext.string
-import javax.inject.Inject
 
-@HiltViewModel
-class CommentsViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = CommentsViewModel.CommentsViewModelFactory::class)
+class CommentsViewModel @AssistedInject constructor(
+    @Assisted private val memoId: String,
     private val accountService: AccountService,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
-    private val memoId = checkNotNull(savedStateHandle.get<String>("memoId"))
+    @AssistedFactory
+    interface CommentsViewModelFactory {
+        fun create(memoId: String): CommentsViewModel
+    }
+
     val draft = savedStateHandle.getMutableStateFlow("draft", "")
     var thread by mutableStateOf<CommentThread?>(null)
         private set

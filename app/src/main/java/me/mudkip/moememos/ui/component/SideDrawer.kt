@@ -31,19 +31,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.mudkip.moememos.R
 import me.mudkip.moememos.data.model.Account
+import me.mudkip.moememos.ext.navigateSingleTop
 import me.mudkip.moememos.ext.string
-import me.mudkip.moememos.ui.page.common.LocalRootNavController
-import me.mudkip.moememos.ui.page.common.RouteName
+import me.mudkip.moememos.ui.page.common.AppRoute
+import me.mudkip.moememos.ui.page.common.LocalRootNavBackStack
 import me.mudkip.moememos.viewmodel.LocalMemos
 import me.mudkip.moememos.viewmodel.LocalUserState
-import java.net.URLEncoder
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
@@ -51,7 +50,7 @@ import java.util.Locale
 
 @Composable
 fun SideDrawer(
-    memosNavController: NavHostController,
+    memosBackStack: NavBackStack<NavKey>,
     drawerState: DrawerState? = null
 ) {
     val weekDays = remember {
@@ -68,21 +67,8 @@ fun SideDrawer(
     val userStateViewModel = LocalUserState.current
     val currentAccount by userStateViewModel.currentAccount.collectAsStateWithLifecycle()
     val hasExplore = currentAccount !is Account.Local
-    val rootNavController = LocalRootNavController.current
-    val navBackStackEntry by memosNavController.currentBackStackEntryAsState()
-    val currentDestination = navBackStackEntry?.destination
-
-    fun isSelected(route: String): Boolean {
-        return currentDestination?.hierarchy?.any { it.route == route } == true
-    }
-
-    fun isTagSelected(tag: String): Boolean {
-        if (!isSelected("${RouteName.TAG}/{tag}")) return false
-
-        val currentTag = navBackStackEntry?.arguments?.getString("tag")
-        val encodedTag = URLEncoder.encode(tag, "UTF-8")
-        return currentTag == tag || currentTag == encodedTag
-    }
+    val rootBackStack = LocalRootNavBackStack.current
+    val currentRoute = memosBackStack.lastOrNull()
 
     LazyColumn {
         item {
@@ -129,13 +115,10 @@ fun SideDrawer(
             NavigationDrawerItem(
                 label = { Text(R.string.memos.string) },
                 icon = { Icon(Icons.Outlined.GridView, contentDescription = null) },
-                selected = isSelected(RouteName.MEMOS),
+                selected = currentRoute == AppRoute.Memos,
                 onClick = {
                     scope.launch {
-                        memosNavController.navigate(RouteName.MEMOS) {
-                            launchSingleTop = true
-                            restoreState = true
-                        }
+                        memosBackStack.navigateSingleTop(AppRoute.Memos)
                         drawerState?.close()
                     }
                 },
@@ -147,13 +130,10 @@ fun SideDrawer(
                 NavigationDrawerItem(
                     label = { Text(R.string.explore.string) },
                     icon = { Icon(Icons.Outlined.Home, contentDescription = null) },
-                    selected = isSelected(RouteName.EXPLORE),
+                    selected = currentRoute == AppRoute.Explore,
                     onClick = {
                         scope.launch {
-                            memosNavController.navigate(RouteName.EXPLORE) {
-                                launchSingleTop = true
-                                restoreState = true
-                            }
+                            memosBackStack.navigateSingleTop(AppRoute.Explore)
                             drawerState?.close()
                         }
                     },
@@ -169,7 +149,7 @@ fun SideDrawer(
                 onClick = {
                     scope.launch {
                         drawerState?.close()
-                        rootNavController.navigate(RouteName.RESOURCE)
+                        rootBackStack.add(AppRoute.Resource)
                     }
                 },
                 modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
@@ -179,13 +159,10 @@ fun SideDrawer(
             NavigationDrawerItem(
                 label = { Text(R.string.archived.string) },
                 icon = { Icon(Icons.Outlined.Inventory2, contentDescription = null) },
-                selected = isSelected(RouteName.ARCHIVED),
+                selected = currentRoute == AppRoute.Archived,
                 onClick = {
                     scope.launch {
-                        memosNavController.navigate(RouteName.ARCHIVED) {
-                            launchSingleTop = true
-                            restoreState = true
-                        }
+                        memosBackStack.navigateSingleTop(AppRoute.Archived)
                         drawerState?.close()
                     }
                 },
@@ -200,7 +177,7 @@ fun SideDrawer(
                 onClick = {
                     scope.launch {
                         drawerState?.close()
-                        rootNavController.navigate(RouteName.SETTINGS)
+                        rootBackStack.add(AppRoute.Settings)
                     }
                 },
                 modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
@@ -223,8 +200,8 @@ fun SideDrawer(
             item {
                 TagDrawerItem(
                     tag = tag,
-                    selected = isTagSelected(tag),
-                    memosNavController = memosNavController,
+                    selected = currentRoute == AppRoute.Tag(tag),
+                    memosBackStack = memosBackStack,
                     drawerState = drawerState
                 )
             }

@@ -11,16 +11,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.navigation.NavHostController
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.launch
-import me.mudkip.moememos.ui.page.common.RouteName
-import java.net.URLEncoder
+import me.mudkip.moememos.ext.navigateSingleTop
+import me.mudkip.moememos.ui.page.common.AppRoute
 
 @Composable
 fun TagDrawerItem(
     tag: String,
     selected: Boolean,
-    memosNavController: NavHostController,
+    memosBackStack: NavBackStack<NavKey>,
     drawerState: DrawerState? = null
 ) {
     val scope = rememberCoroutineScope()
@@ -31,10 +32,7 @@ fun TagDrawerItem(
         selected = selected,
         onClick = {
             scope.launch {
-                memosNavController.navigate("${RouteName.TAG}/${URLEncoder.encode(tag, "UTF-8")}") {
-                    launchSingleTop = true
-                    restoreState = true
-                }
+                memosBackStack.navigateSingleTop(AppRoute.Tag(tag))
                 drawerState?.close()
             }
         },

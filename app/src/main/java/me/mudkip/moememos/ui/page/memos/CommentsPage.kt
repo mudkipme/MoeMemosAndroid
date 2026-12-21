@@ -59,15 +59,20 @@ import me.mudkip.moememos.ui.Shortcut
 import me.mudkip.moememos.ui.component.ActionIconButton
 import me.mudkip.moememos.ui.component.CommentButton
 import me.mudkip.moememos.ui.component.MemoContent
-import me.mudkip.moememos.ui.page.common.LocalRootNavController
+import me.mudkip.moememos.ui.page.common.LocalRootNavBackStack
 import me.mudkip.moememos.viewmodel.CommentsViewModel
 import me.mudkip.moememos.viewmodel.LocalMemos
 import me.mudkip.moememos.viewmodel.LocalUserState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CommentsPage(viewModel: CommentsViewModel = hiltViewModel()) {
-    val navController = LocalRootNavController.current
+fun CommentsPage(
+    memoId: String,
+    viewModel: CommentsViewModel = hiltViewModel<CommentsViewModel, CommentsViewModel.CommentsViewModelFactory> { factory ->
+        factory.create(memoId)
+    },
+) {
+    val backStack = LocalRootNavBackStack.current
     val lifecycle = LocalLifecycleOwner.current
     val account by LocalUserState.current.currentAccount.collectAsStateWithLifecycle()
     val counts = LocalMemos.current.commentCounts
@@ -104,7 +109,7 @@ fun CommentsPage(viewModel: CommentsViewModel = hiltViewModel()) {
                 title = { Text(stringResource(R.string.comments)) },
                 navigationIcon = {
                     ActionIconButton(stringResource(R.string.back), {
-                        navController.popBackStackIfLifecycleIsResumed(lifecycle)
+                        backStack.popBackStackIfLifecycleIsResumed(lifecycle)
                     }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null) }
                 },
                 actions = {

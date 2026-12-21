@@ -1,5 +1,6 @@
 package me.mudkip.moememos
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -100,6 +101,7 @@ class QuickMemoActivity : ComponentActivity() {
 
     private val shortcuts = KeyboardShortcuts()
 
+    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =
         shortcuts.dispatch(event) || super.dispatchKeyEvent(event)
 

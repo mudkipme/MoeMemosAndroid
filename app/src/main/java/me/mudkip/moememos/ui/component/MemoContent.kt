@@ -23,13 +23,13 @@ import androidx.compose.ui.unit.dp
 import me.mudkip.moememos.R
 import me.mudkip.moememos.data.local.entity.ResourceEntity
 import me.mudkip.moememos.data.model.MemoRepresentable
+import me.mudkip.moememos.ext.navigateSingleTop
 import me.mudkip.moememos.ext.string
-import me.mudkip.moememos.ui.page.common.LocalRootNavController
-import me.mudkip.moememos.ui.page.common.RouteName
+import me.mudkip.moememos.ui.page.common.AppRoute
+import me.mudkip.moememos.ui.page.common.LocalRootNavBackStack
 import me.mudkip.moememos.ui.media.MediaViewerActivity
 import me.mudkip.moememos.util.extractPreviewContent
 import me.mudkip.moememos.viewmodel.LocalUserState
-import java.net.URLEncoder
 import kotlin.math.ceil
 
 @Composable
@@ -41,7 +41,7 @@ fun MemoContent(
     selectable: Boolean = false,
     onTagClick: ((String) -> Unit)? = null
 ) {
-    val rootNavController = LocalRootNavController.current
+    val rootBackStack = LocalRootNavBackStack.current
     val (text, previewed) = remember(memo.content, previewMode) {
         if (previewMode) {
             extractPreviewContent(markdownText = memo.content)
@@ -49,12 +49,9 @@ fun MemoContent(
             Pair(memo.content, false)
         }
     }
-    val handleTagClick = remember(rootNavController, onTagClick) {
+    val handleTagClick = remember(rootBackStack, onTagClick) {
         onTagClick ?: { tag ->
-            rootNavController.navigate("${RouteName.TAG}/${URLEncoder.encode(tag, "UTF-8")}") {
-                launchSingleTop = true
-                restoreState = true
-            }
+            rootBackStack.navigateSingleTop(AppRoute.Tag(tag))
         }
     }
 

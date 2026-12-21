@@ -1,7 +1,8 @@
 package me.mudkip.moememos.data.repository
 
 import android.content.Context
-import androidx.room.Room
+import androidx.room3.Room
+import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import com.skydoves.sandwich.ApiResponse
 import kotlinx.coroutines.runBlocking
@@ -31,7 +32,9 @@ class LocationSyncTest {
 
     @Before fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        database = Room.inMemoryDatabaseBuilder(context, MoeMemosDatabase::class.java).build()
+        database = Room.inMemoryDatabaseBuilder<MoeMemosDatabase>(context)
+            .setDriver(AndroidSQLiteDriver())
+            .build()
         val api = Proxy.newProxyInstance(MemosV1Api::class.java.classLoader, arrayOf(MemosV1Api::class.java)) { _, method, args ->
             when (method.name) {
                 "getCurrentUser" -> ApiResponse.Success(GetCurrentUserResponse(MemosV1User("users/a", username = "a")))

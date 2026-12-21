@@ -40,7 +40,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.navigation.NavHostController
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.launch
 import me.mudkip.moememos.R
 import me.mudkip.moememos.data.model.Account
@@ -56,13 +57,13 @@ import me.mudkip.moememos.viewmodel.LocalUserState
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MemoDetailPage(
-    navController: NavHostController,
+    backStack: NavBackStack<NavKey>,
     memoIdentifier: String
 ) {
-    MemoBrowserShortcuts(navController)
+    MemoBrowserShortcuts(backStack)
     val lifecycleOwner = LocalLifecycleOwner.current
     MemoDetailContent(memoIdentifier) {
-        navController.popBackStackIfLifecycleIsResumed(lifecycleOwner)
+        backStack.popBackStackIfLifecycleIsResumed(lifecycleOwner)
     }
 }
 

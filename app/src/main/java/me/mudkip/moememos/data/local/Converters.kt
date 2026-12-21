@@ -1,23 +1,23 @@
 package me.mudkip.moememos.data.local
 
-import androidx.room.TypeConverter
+import androidx.room3.ColumnTypeConverter
 import me.mudkip.moememos.data.model.MemoVisibility
 import java.time.Instant
 
 class Converters {
-    @TypeConverter
+    @ColumnTypeConverter
     fun fromTimestamp(value: Long?): Instant? {
         return value?.let { Instant.ofEpochMilli(it) }
     }
 
-    @TypeConverter
+    @ColumnTypeConverter
     fun dateToTimestamp(date: Instant?): Long? {
         return date?.toEpochMilli()
     }
 
-    @TypeConverter
+    @ColumnTypeConverter
     fun toMemoVisibility(value: String) = enumValueOf<MemoVisibility>(value)
 
-    @TypeConverter
+    @ColumnTypeConverter
     fun fromMemoVisibility(value: MemoVisibility) = value.name
-} 
+}
