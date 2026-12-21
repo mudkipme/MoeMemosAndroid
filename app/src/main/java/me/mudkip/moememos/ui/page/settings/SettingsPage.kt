@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Check
@@ -395,7 +396,7 @@ fun SettingsPage(
                     SettingItem(
                         icon = Icons.Outlined.Web,
                         text = R.string.website.string,
-                        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
+                        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 5),
                     ) {
                         uriHandler.openUri("https://memos.moe")
                     }
@@ -403,7 +404,7 @@ fun SettingsPage(
                     SettingItem(
                         icon = Icons.Outlined.Lock,
                         text = R.string.privacy_policy.string,
-                        shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
+                        shapes = ListItemDefaults.segmentedShapes(index = 1, count = 5),
                     ) {
                         uriHandler.openUri("https://memos.moe/privacy")
                     }
@@ -411,7 +412,7 @@ fun SettingsPage(
                     SettingItem(
                         icon = Icons.Outlined.Source,
                         text = R.string.acknowledgements.string,
-                        shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
+                        shapes = ListItemDefaults.segmentedShapes(index = 2, count = 5),
                     ) {
                         uriHandler.openUri("https://memos.moe/android-acknowledgements")
                     }
@@ -419,9 +420,17 @@ fun SettingsPage(
                     SettingItem(
                         icon = Icons.Outlined.BugReport,
                         text = R.string.report_an_issue.string,
-                        shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+                        shapes = ListItemDefaults.segmentedShapes(index = 3, count = 5),
                     ) {
                         uriHandler.openUri("https://github.com/mudkipme/MoeMemosAndroid/issues")
+                    }
+
+                    SettingItem(
+                        icon = Icons.Outlined.Apps,
+                        text = R.string.carmel_works.string,
+                        shapes = ListItemDefaults.segmentedShapes(index = 4, count = 5),
+                    ) {
+                        uriHandler.openUri("https://carmel.works")
                     }
                 }
             }

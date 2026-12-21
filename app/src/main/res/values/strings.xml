@@ -25,6 +25,7 @@
     <string name="add_account">Add Account</string>
     <string name="attachment">Attachment</string>
     <string name="moe_memos" translatable="false">Moe Memos</string>
+    <string name="carmel_works" translatable="false">Carmel Works</string>
     <string name="account_selected">Selected</string>
     <string name="report_an_issue">Report an Issue</string>
     <string name="unpin">Unpin</string>
