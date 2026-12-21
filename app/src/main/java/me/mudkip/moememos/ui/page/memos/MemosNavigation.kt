@@ -1,98 +1,88 @@
 package me.mudkip.moememos.ui.page.memos
 
-import android.net.Uri
 import android.view.KeyEvent
 import androidx.compose.material3.DrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.composable
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
 import me.mudkip.moememos.R
 import me.mudkip.moememos.data.model.Account
 import me.mudkip.moememos.ui.ScreenShortcuts
 import me.mudkip.moememos.ui.Shortcut
-import me.mudkip.moememos.ui.page.common.LocalRootNavController
-import me.mudkip.moememos.ui.page.common.MemosNavHost
-import me.mudkip.moememos.ui.page.common.RouteName
+import me.mudkip.moememos.ui.page.common.AppRoute
+import me.mudkip.moememos.ui.page.common.LocalRootNavBackStack
+import me.mudkip.moememos.ui.page.common.MemosNavDisplay
 import me.mudkip.moememos.viewmodel.LocalUserState
 
 @Composable
 fun MemosNavigation(
     drawerState: DrawerState? = null,
-    navController: NavHostController
+    backStack: NavBackStack<NavKey>
 ) {
     val userStateViewModel = LocalUserState.current
     val currentAccount by userStateViewModel.currentAccount.collectAsStateWithLifecycle()
     val hasExplore = currentAccount !is Account.Local
 
-    MemosNavHost(
-        navController = navController,
-        startDestination = RouteName.MEMOS
-    ) {
-        composable(
-            RouteName.MEMOS,
-        ) {
-            MemosHomePage(
-                drawerState = drawerState,
-                navController = navController,
-            )
-        }
+    MemosNavDisplay(
+        backStack = backStack,
+        entryProvider = entryProvider {
+            entry<AppRoute.Memos> {
+                MemosHomePage(
+                    drawerState = drawerState,
+                    backStack = backStack,
+                )
+            }
 
-        composable(
-            RouteName.ARCHIVED
-        ) {
-            MemoBrowserShortcuts(navController)
-            ArchivedMemoPage(
-                drawerState = drawerState
-            )
-        }
-
-        composable(
-            "${RouteName.TAG}/{tag}"
-        ) { entry ->
-            TagMemoPage(
-                drawerState = drawerState,
-                tag = entry.arguments?.getString("tag")?.let(Uri::decode) ?: "",
-                navController = navController
-            )
-        }
-
-        composable(
-            RouteName.EXPLORE
-        ) {
-            if (hasExplore) {
-                MemoBrowserShortcuts(navController)
-                ExplorePage(
+            entry<AppRoute.Archived> {
+                MemoBrowserShortcuts(backStack)
+                ArchivedMemoPage(
                     drawerState = drawerState
                 )
-            } else {
-                LaunchedEffect(Unit) {
-                    navController.navigate(RouteName.MEMOS) {
-                        popUpTo(RouteName.EXPLORE) {
-                            inclusive = true
+            }
+
+            entry<AppRoute.Tag> { route ->
+                TagMemoPage(
+                    drawerState = drawerState,
+                    tag = route.tag,
+                    backStack = backStack
+                )
+            }
+
+            entry<AppRoute.Explore> {
+                if (hasExplore) {
+                    MemoBrowserShortcuts(backStack)
+                    ExplorePage(
+                        drawerState = drawerState
+                    )
+                } else {
+                    LaunchedEffect(Unit) {
+                        backStack.removeAll { it == AppRoute.Explore }
+                        if (backStack.isEmpty()) {
+                            backStack.add(AppRoute.Memos)
                         }
-                        launchSingleTop = true
                     }
                 }
             }
-        }
 
-        composable(RouteName.SEARCH) {
-            SearchPage(navController = navController)
+            entry<AppRoute.Search> {
+                SearchPage(backStack = backStack)
+            }
         }
-    }
+    )
 }
 
 @Composable
 internal fun MemoBrowserShortcuts(
-    navController: NavHostController,
-    onSearch: () -> Unit = { navController.navigate(RouteName.SEARCH) },
+    backStack: NavBackStack<NavKey>,
+    onSearch: () -> Unit = { backStack.add(AppRoute.Search) },
 ) {
-    val rootNavController = LocalRootNavController.current
+    val rootBackStack = LocalRootNavBackStack.current
     ScreenShortcuts(
-        Shortcut(KeyEvent.KEYCODE_N, R.string.new_memo) { rootNavController.navigate(RouteName.INPUT) },
+        Shortcut(KeyEvent.KEYCODE_N, R.string.new_memo) { rootBackStack.add(AppRoute.Input) },
         Shortcut(KeyEvent.KEYCODE_F, R.string.search, action = onSearch),
     )
 }

@@ -58,7 +58,7 @@ import me.mudkip.moememos.ext.navigateToComments
 import me.mudkip.moememos.ext.navigateToMemoEditor
 import me.mudkip.moememos.ext.string
 import me.mudkip.moememos.ext.titleResource
-import me.mudkip.moememos.ui.page.common.LocalRootNavController
+import me.mudkip.moememos.ui.page.common.LocalRootNavBackStack
 import me.mudkip.moememos.viewmodel.LocalMemos
 import me.mudkip.moememos.viewmodel.LocalUserState
 
@@ -72,7 +72,7 @@ fun MemosCard(
     onTagClick: ((String) -> Unit)? = null
 ) {
     val memosViewModel = LocalMemos.current
-    val rootNavController = LocalRootNavController.current
+    val rootBackStack = LocalRootNavBackStack.current
     val scope = rememberCoroutineScope()
 
     val cardModifier = Modifier
@@ -81,21 +81,21 @@ fun MemosCard(
         .combinedClickable(
             onClick = {
                 if (editGesture == MemoEditGesture.SINGLE) {
-                    rootNavController.navigateToMemoEditor(memo.identifier)
+                    rootBackStack.navigateToMemoEditor(memo.identifier)
                 } else {
                     onClick(memo)
                 }
             },
             onLongClick = if (editGesture == MemoEditGesture.LONG) {
                 {
-                    rootNavController.navigateToMemoEditor(memo.identifier)
+                    rootBackStack.navigateToMemoEditor(memo.identifier)
                 }
             } else {
                 null
             },
             onDoubleClick = if (editGesture == MemoEditGesture.DOUBLE) {
                 {
-                    rootNavController.navigateToMemoEditor(memo.identifier)
+                    rootBackStack.navigateToMemoEditor(memo.identifier)
                 }
             } else {
                 null
@@ -188,7 +188,7 @@ fun MemosCardActionButton(
     val memosViewModel = LocalMemos.current
     val userStateViewModel = LocalUserState.current
     val currentAccount by userStateViewModel.currentAccount.collectAsStateWithLifecycle()
-    val rootNavController = LocalRootNavController.current
+    val rootBackStack = LocalRootNavBackStack.current
     val scope = rememberCoroutineScope()
     var showDeleteDialog by remember { mutableStateOf(false) }
     val memoLabel = stringResource(R.string.memo)
@@ -196,7 +196,7 @@ fun MemosCardActionButton(
     if (currentAccount is Account.MemosV1 && memo.remoteId != null) {
         ActionIconButton(
             label = stringResource(R.string.comments),
-            onClick = { rootNavController.navigateToComments(memo.remoteId) },
+            onClick = { rootBackStack.navigateToComments(memo.remoteId) },
         ) {
             Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null)
         }
@@ -243,7 +243,7 @@ fun MemosCardActionButton(
             DropdownMenuItem(
                 text = { Text(R.string.edit.string) },
                 onClick = {
-                    rootNavController.navigateToMemoEditor(memo.identifier)
+                    rootBackStack.navigateToMemoEditor(memo.identifier)
                 },
                 leadingIcon = {
                     Icon(

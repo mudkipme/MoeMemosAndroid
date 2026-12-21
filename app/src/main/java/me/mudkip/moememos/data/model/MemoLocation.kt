@@ -1,6 +1,6 @@
 package me.mudkip.moememos.data.model
 
-import androidx.room.Ignore
+import androidx.room3.Ignore
 import java.util.Locale
 import kotlinx.serialization.Serializable
 

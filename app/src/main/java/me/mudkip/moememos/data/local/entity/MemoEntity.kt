@@ -1,10 +1,10 @@
 package me.mudkip.moememos.data.local.entity
 
-import androidx.room.Entity
-import androidx.room.Embedded
-import androidx.room.Ignore
-import androidx.room.Index
-import androidx.room.PrimaryKey
+import androidx.room3.Entity
+import androidx.room3.Embedded
+import androidx.room3.Ignore
+import androidx.room3.Index
+import androidx.room3.PrimaryKey
 import me.mudkip.moememos.data.model.MemoRepresentable
 import me.mudkip.moememos.data.model.MemoLocation
 import me.mudkip.moememos.data.model.MemoVisibility

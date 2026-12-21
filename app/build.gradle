@@ -18,7 +18,11 @@ def hasReleaseSigning = [
 ].every { it != null && !it.trim().isEmpty() }
 
 android {
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
     // Provides llvm-strip for native libraries bundled by AndroidX.
     ndkVersion = '28.2.13676358'
 
@@ -82,25 +86,31 @@ android {
 }
 
 dependencies {
+    def composeBom = platform("androidx.compose:compose-bom:${rootProject.ext.compose_bom_version}")
+    implementation composeBom
+    androidTestImplementation composeBom
+
     implementation "androidx.core:core-ktx:${rootProject.ext.core_ktx_version}"
-    implementation "androidx.compose.ui:ui:${rootProject.ext.compose_version}"
-    implementation "androidx.compose.foundation:foundation:${rootProject.ext.compose_version}"
-    implementation "androidx.compose.material:material-icons-extended:${rootProject.ext.compose_material}"
-    implementation "androidx.compose.material3:material3:${rootProject.ext.material3}"
+    implementation "androidx.compose.ui:ui"
+    implementation "androidx.compose.foundation:foundation"
+    implementation "androidx.compose.material:material-icons-extended"
+    implementation "androidx.compose.material3:material3"
     implementation "androidx.compose.material3.adaptive:adaptive:${rootProject.ext.material3_adaptive}"
     implementation "androidx.compose.material3.adaptive:adaptive-layout:${rootProject.ext.material3_adaptive}"
     implementation "androidx.compose.material3.adaptive:adaptive-navigation:${rootProject.ext.material3_adaptive}"
-    implementation "androidx.compose.ui:ui-tooling-preview:${rootProject.ext.compose_version}"
+    implementation "androidx.compose.ui:ui-tooling-preview"
     implementation "androidx.lifecycle:lifecycle-runtime-ktx:${rootProject.ext.lifecycle_version}"
     implementation "androidx.lifecycle:lifecycle-runtime-compose:${rootProject.ext.lifecycle_version}"
     implementation "androidx.lifecycle:lifecycle-process:${rootProject.ext.lifecycle_version}"
+    implementation "androidx.lifecycle:lifecycle-viewmodel-navigation3:${rootProject.ext.lifecycle_version}"
     implementation "androidx.activity:activity-compose:${rootProject.ext.activity_compose_version}"
-    implementation "androidx.navigation:navigation-compose:${rootProject.ext.nav_version}"
+    implementation "androidx.navigation3:navigation3-runtime:${rootProject.ext.nav3_version}"
+    implementation "androidx.navigation3:navigation3-ui:${rootProject.ext.nav3_version}"
     implementation "androidx.paging:paging-runtime-ktx:${rootProject.ext.paging_version}"
     implementation "androidx.paging:paging-compose:${rootProject.ext.paging_version}"
-    implementation "androidx.room:room-runtime:${rootProject.ext.room_version}"
-    implementation "androidx.room:room-ktx:${rootProject.ext.room_version}"
-    ksp "androidx.room:room-compiler:${rootProject.ext.room_version}"
+    implementation "androidx.room3:room3-runtime:${rootProject.ext.room3_version}"
+    implementation "androidx.sqlite:sqlite-framework:${rootProject.ext.sqlite_version}"
+    ksp "androidx.room3:room3-compiler:${rootProject.ext.room3_version}"
     implementation "com.squareup.retrofit2:retrofit:${rootProject.ext.retrofit_version}"
     implementation "com.squareup.retrofit2:converter-kotlinx-serialization:${rootProject.ext.retrofit_version}"
     implementation "com.squareup.okhttp3:okhttp:${rootProject.ext.okhttp_version}"
@@ -119,11 +129,12 @@ dependencies {
     ksp "com.google.dagger:hilt-compiler:${rootProject.ext.hilt_version}"
     implementation "androidx.hilt:hilt-lifecycle-viewmodel-compose:${rootProject.ext.hilt_compose_version}"
     implementation "androidx.biometric:biometric:${rootProject.ext.biometric_version}"
+    implementation "androidx.biometric:biometric-compose:${rootProject.ext.biometric_version}"
 
     implementation "androidx.datastore:datastore:${rootProject.ext.datastore}"
     implementation "androidx.datastore:datastore-preferences:${rootProject.ext.datastore}"
     implementation "androidx.datastore:datastore-preferences-core:${rootProject.ext.datastore}"
-    implementation "org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0"
+    implementation "org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0"
     implementation "com.jakewharton.timber:timber:5.0.1"
     implementation "net.swiftzer.semver:semver:${rootProject.ext.semver_version}"
 
@@ -131,9 +142,9 @@ dependencies {
     testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0"
     androidTestImplementation 'androidx.test.ext:junit:1.3.0'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
-    androidTestImplementation "androidx.compose.ui:ui-test-junit4:${rootProject.ext.compose_version}"
-    debugImplementation "androidx.compose.ui:ui-tooling:${rootProject.ext.compose_version}"
-    debugImplementation "androidx.compose.ui:ui-test-manifest:${rootProject.ext.compose_version}"
+    androidTestImplementation "androidx.compose.ui:ui-test-junit4"
+    debugImplementation "androidx.compose.ui:ui-tooling"
+    debugImplementation "androidx.compose.ui:ui-test-manifest"
     
     // Glance for App Widget
     implementation "androidx.glance:glance:${rootProject.ext.glance_version}"
@@ -144,4 +155,8 @@ dependencies {
 
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+configurations.configureEach {
+    resolutionStrategy.force "org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0"
 }

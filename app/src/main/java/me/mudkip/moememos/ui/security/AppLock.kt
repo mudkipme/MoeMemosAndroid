@@ -1,11 +1,15 @@
 package me.mudkip.moememos.ui.security
 
+import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.provider.Settings as AndroidSettings
+import androidx.biometric.AuthenticationRequest
+import androidx.biometric.AuthenticationResult
+import androidx.biometric.AuthenticationResultCallback
 import androidx.biometric.BiometricManager
-import androidx.biometric.BiometricPrompt
+import androidx.biometric.compose.rememberAuthenticationLauncher
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -39,8 +43,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
-import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.flow.map
@@ -146,56 +148,20 @@ object AppLockSession {
 }
 
 object AppLockAuthenticator {
-    internal fun createPromptInfo(context: Context): BiometricPrompt.PromptInfo {
-        return BiometricPrompt.PromptInfo.Builder()
-            .setTitle(context.getString(R.string.app_lock_prompt_title))
-            .setSubtitle(context.getString(R.string.app_lock_prompt_subtitle))
-            .setAllowedAuthenticators(appLockAuthenticators())
-            .build()
+    internal fun createAuthenticationRequest(context: Context): AuthenticationRequest.Biometric {
+        return AuthenticationRequest.biometricRequest(
+            title = context.getString(R.string.app_lock_prompt_title),
+            AuthenticationRequest.Biometric.Fallback.DeviceCredential,
+        ) {
+            setSubtitle(context.getString(R.string.app_lock_prompt_subtitle))
+            setMinStrength(AuthenticationRequest.Biometric.Strength.Class2)
+        }
     }
 
     fun canAuthenticate(context: Context): Boolean {
         return runCatching {
             BiometricManager.from(context).canAuthenticate(appLockAuthenticators()) == BiometricManager.BIOMETRIC_SUCCESS
         }.getOrDefault(false)
-    }
-
-    fun authenticate(
-        activity: FragmentActivity,
-        onSuccess: () -> Unit,
-        onError: (CharSequence?) -> Unit,
-    ) {
-        if (!AppLockSession.tryBeginAuthentication()) {
-            return
-        }
-
-        runCatching {
-            val promptInfo = createPromptInfo(activity)
-            val prompt = BiometricPrompt(
-                activity,
-                ContextCompat.getMainExecutor(activity),
-                object : BiometricPrompt.AuthenticationCallback() {
-                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                        AppLockSession.markAuthenticated()
-                        onSuccess()
-                    }
-
-                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                        AppLockSession.markAuthenticationFinished()
-                        onError(errString)
-                    }
-
-                    override fun onAuthenticationFailed() {
-                        // The system prompt remains visible for retry attempts.
-                    }
-                }
-            )
-            prompt.authenticate(promptInfo)
-        }.onFailure { throwable ->
-            AppLockSession.markAuthenticationFinished()
-            Timber.d(throwable, "Failed to show app lock prompt")
-            onError(activity.getString(R.string.app_lock_prompt_failed))
-        }
     }
 }
 
@@ -249,43 +215,62 @@ fun AppLockGate(
         return
     }
 
-    val activity = remember(context) { context.findFragmentActivity() }
     val canAuthenticate = remember(context, foregroundGeneration) {
         AppLockAuthenticator.canAuthenticate(context)
     }
-    val canStartAuthentication = activity != null && canAuthenticate
     var promptError by remember(AppLockSession.lockGeneration) { mutableStateOf<CharSequence?>(null) }
 
     val unavailableMessage = stringResource(R.string.app_lock_unavailable)
     val authenticationRequiredMessage = stringResource(R.string.app_lock_authentication_required)
+    val promptFailedMessage = stringResource(R.string.app_lock_prompt_failed)
+
+    val authLauncher = rememberAuthenticationLauncher(
+        resultCallback = object : AuthenticationResultCallback {
+            override fun onAuthResult(result: AuthenticationResult) {
+                when (result) {
+                    is AuthenticationResult.Success -> {
+                        AppLockSession.markAuthenticated()
+                        promptError = null
+                    }
+                    is AuthenticationResult.Error -> {
+                        AppLockSession.markAuthenticationFinished()
+                        promptError = result.errString.ifBlank { authenticationRequiredMessage }
+                    }
+                    is AuthenticationResult.CustomFallbackSelected -> {
+                        AppLockSession.markAuthenticationFinished()
+                        promptError = authenticationRequiredMessage
+                    }
+                }
+            }
+        }
+    )
 
     fun requestAuthentication() {
-        val fragmentActivity = activity ?: run {
+        if (!canAuthenticate) {
             promptError = unavailableMessage
             return
         }
-        if (!canStartAuthentication) {
-            promptError = unavailableMessage
+        if (!AppLockSession.tryBeginAuthentication()) {
             return
         }
-        AppLockAuthenticator.authenticate(
-            activity = fragmentActivity,
-            onSuccess = { promptError = null },
-            onError = { error ->
-                promptError = error ?: authenticationRequiredMessage
-            }
-        )
+        runCatching {
+            authLauncher.launch(AppLockAuthenticator.createAuthenticationRequest(context))
+        }.onFailure { throwable ->
+            AppLockSession.markAuthenticationFinished()
+            Timber.d(throwable, "Failed to show app lock prompt")
+            promptError = promptFailedMessage
+        }
     }
 
-    LaunchedEffect(isResumed, canStartAuthentication, pendingTimeoutLock, AppLockSession.lockGeneration) {
-        if (!pendingTimeoutLock && isResumed && canStartAuthentication && AppLockSession.shouldAutoPrompt()) {
+    LaunchedEffect(isResumed, canAuthenticate, pendingTimeoutLock, AppLockSession.lockGeneration) {
+        if (!pendingTimeoutLock && isResumed && canAuthenticate && AppLockSession.shouldAutoPrompt()) {
             AppLockSession.markAutoPrompted()
             requestAuthentication()
         }
     }
 
     AppLockScreen(
-        canStartAuthentication = canStartAuthentication,
+        canStartAuthentication = canAuthenticate,
         error = promptError,
         onUnlock = ::requestAuthentication,
         onOpenSecuritySettings = {
@@ -392,13 +377,13 @@ private fun AppLockScreen(
     }
 }
 
-fun Context.findFragmentActivity(): FragmentActivity? {
+fun Context.findActivity(): Activity? {
     var currentContext: Context? = this
     while (currentContext is ContextWrapper) {
-        if (currentContext is FragmentActivity) {
+        if (currentContext is Activity) {
             return currentContext
         }
         currentContext = currentContext.baseContext
     }
-    return currentContext as? FragmentActivity
+    return currentContext as? Activity
 }

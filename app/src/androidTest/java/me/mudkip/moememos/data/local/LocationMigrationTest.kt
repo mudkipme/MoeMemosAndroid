@@ -1,7 +1,8 @@
 package me.mudkip.moememos.data.local
 
 import android.content.Context
-import androidx.room.Room
+import androidx.room3.Room
+import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -34,8 +35,10 @@ class LocationMigrationTest {
             db.execSQL("INSERT INTO resources(identifier, accountKey, date, filename, uri, memoId) VALUES ('file', 'local', 1000, 'file.txt', 'file:///test', 'old')")
             db.version = 1
         }
-        val database = Room.databaseBuilder(context, MoeMemosDatabase::class.java, name)
-            .addMigrations(MoeMemosDatabase.MIGRATION_1_2).build()
+        val database = Room.databaseBuilder<MoeMemosDatabase>(context, name)
+            .setDriver(AndroidSQLiteDriver())
+            .addMigrations(MoeMemosDatabase.MIGRATION_1_2)
+            .build()
         try {
             val memo = requireNotNull(database.memoDao().getMemoById("old", "local"))
             assertEquals("keep me", memo.content)

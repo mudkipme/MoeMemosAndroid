@@ -12,21 +12,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.navigation.compose.rememberNavController
 import androidx.window.core.layout.WindowSizeClass
 import me.mudkip.moememos.ui.component.SideDrawer
+import me.mudkip.moememos.ui.page.common.AppRoute
+import me.mudkip.moememos.ui.page.common.rememberAppBackStack
 
 @Composable
 fun MemosPage() {
     val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
-    val memosNavController = rememberNavController()
+    val memosBackStack = rememberAppBackStack(AppRoute.Memos)
     MemosNavigationDrawer(
         permanent = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND),
         drawerContent = { drawerState ->
-            SideDrawer(memosNavController = memosNavController, drawerState = drawerState)
+            SideDrawer(memosBackStack = memosBackStack, drawerState = drawerState)
         },
     ) { drawerState ->
-        MemosNavigation(drawerState = drawerState, navController = memosNavController)
+        MemosNavigation(drawerState = drawerState, backStack = memosBackStack)
     }
 }
 

@@ -74,7 +74,7 @@ import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.fragment.app.FragmentActivity
+import androidx.activity.ComponentActivity
 import coil3.ImageLoader
 import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.AsyncImage
@@ -102,7 +102,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 @AndroidEntryPoint
-class MediaViewerActivity : FragmentActivity() {
+class MediaViewerActivity : ComponentActivity() {
 
     private val userStateViewModel: UserStateViewModel by viewModels()
 

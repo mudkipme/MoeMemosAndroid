@@ -157,13 +157,13 @@ class QuickMemoViewModel @Inject constructor(
         if (appLockEnabled && !AppLockSession.isUnlocked) {
             return emptyList()
         }
-        var resultTags = emptyList<String>()
-        runCatching {
+        return runCatching {
+            var resultTags = emptyList<String>()
             memoService.getRepository().listTags().suspendOnSuccess {
                 resultTags = data
             }
-        }
-        return resultTags
+            resultTags
+        }.getOrDefault(emptyList())
     }
 
     fun seedInitialText(text: String) {

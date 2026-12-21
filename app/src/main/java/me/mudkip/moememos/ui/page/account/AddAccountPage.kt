@@ -27,21 +27,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.navigation.NavHostController
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
 import com.skydoves.sandwich.suspendOnSuccess
 import kotlinx.coroutines.launch
 import me.mudkip.moememos.R
 import me.mudkip.moememos.data.model.Account
 import me.mudkip.moememos.ext.popBackStackIfLifecycleIsResumed
+import me.mudkip.moememos.ext.replaceAll
 import me.mudkip.moememos.ext.string
 import me.mudkip.moememos.ui.component.MemosIcon
-import me.mudkip.moememos.ui.page.common.RouteName
+import me.mudkip.moememos.ui.page.common.AppRoute
 import me.mudkip.moememos.viewmodel.LocalUserState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddAccountPage(
-    navController: NavHostController,
+    backStack: NavBackStack<NavKey>,
 ) {
     val userStateViewModel = LocalUserState.current
     val accounts by userStateViewModel.accounts.collectAsStateWithLifecycle()
@@ -51,12 +53,7 @@ fun AddAccountPage(
     val hasLocalAccount = accounts.any { it is Account.Local }
 
     fun toMemos() {
-        navController.navigate(RouteName.MEMOS) {
-            popUpTo(navController.graph.id) {
-                inclusive = true
-            }
-            launchSingleTop = true
-        }
+        backStack.replaceAll(AppRoute.Memos)
     }
 
     Scaffold(
@@ -71,7 +68,7 @@ fun AddAccountPage(
                 navigationIcon = {
                     if (accounts.isNotEmpty()) {
                         IconButton(onClick = {
-                            navController.popBackStackIfLifecycleIsResumed(lifecycleOwner)
+                            backStack.popBackStackIfLifecycleIsResumed(lifecycleOwner)
                         }) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -104,7 +101,6 @@ fun AddAccountPage(
                             }
                     ) {
                         ListItem(
-                            headlineContent = { Text(R.string.add_local_account.string) },
                             supportingContent = { Text(R.string.local_account_description.string) },
                             leadingContent = {
                                 Icon(
@@ -113,7 +109,9 @@ fun AddAccountPage(
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                             }
-                        )
+                        ) {
+                            Text(R.string.add_local_account.string)
+                        }
                     }
                 }
             }
@@ -122,10 +120,9 @@ fun AddAccountPage(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { navController.navigate(RouteName.LOGIN) }
+                        .clickable { backStack.add(AppRoute.Login) }
                 ) {
                     ListItem(
-                        headlineContent = { Text(R.string.add_memos_account.string) },
                         supportingContent = { Text(R.string.memos_account_description.string) },
                         leadingContent = {
                             Icon(
@@ -134,7 +131,9 @@ fun AddAccountPage(
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
-                    )
+                    ) {
+                        Text(R.string.add_memos_account.string)
+                    }
                 }
             }
         }

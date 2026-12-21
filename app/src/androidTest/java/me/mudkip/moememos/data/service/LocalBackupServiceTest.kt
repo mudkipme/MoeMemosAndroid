@@ -3,7 +3,8 @@ package me.mudkip.moememos.data.service
 import android.content.Context
 import android.content.ContextWrapper
 import android.net.Uri
-import androidx.room.Room
+import androidx.room3.Room
+import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
@@ -46,7 +47,9 @@ class LocalBackupServiceTest {
             override fun getFilesDir() = File(directory, "files").apply { mkdirs() }
             override fun getCacheDir() = File(directory, "cache").apply { mkdirs() }
         }
-        database = Room.inMemoryDatabaseBuilder(context, MoeMemosDatabase::class.java).build()
+        database = Room.inMemoryDatabaseBuilder<MoeMemosDatabase>(context)
+            .setDriver(AndroidSQLiteDriver())
+            .build()
         storage = FileStorage(context)
         service = LocalBackupService(context, database, storage)
     }

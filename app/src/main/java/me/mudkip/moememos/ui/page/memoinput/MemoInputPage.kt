@@ -27,6 +27,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -47,11 +49,12 @@ import me.mudkip.moememos.data.model.MemoLocation
 import me.mudkip.moememos.data.model.MemoLocationChange
 import me.mudkip.moememos.data.model.MemoVisibility
 import me.mudkip.moememos.data.model.ShareContent
+import me.mudkip.moememos.ext.popBackStack
 import me.mudkip.moememos.ext.popBackStackIfLifecycleIsResumed
 import me.mudkip.moememos.ext.suspendOnErrorMessage
 import me.mudkip.moememos.ui.ScreenShortcuts
 import me.mudkip.moememos.ui.Shortcut
-import me.mudkip.moememos.ui.page.common.LocalRootNavController
+import me.mudkip.moememos.ui.page.common.LocalRootNavBackStack
 import me.mudkip.moememos.util.extractCustomTags
 import me.mudkip.moememos.viewmodel.LocalMemos
 import me.mudkip.moememos.viewmodel.LocalUserState
@@ -69,7 +72,9 @@ fun MemoInputPage(
     val focusRequester = remember { FocusRequester() }
     val coroutineScope = rememberCoroutineScope()
     val snackbarState = remember { SnackbarHostState() }
-    val navController = LocalRootNavController.current
+    val context = LocalContext.current
+    val unableToTakePictureMessage = stringResource(R.string.unable_to_take_picture)
+    val backStack = LocalRootNavBackStack.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val memosViewModel = LocalMemos.current
     val userStateViewModel = LocalUserState.current
@@ -132,7 +137,7 @@ fun MemoInputPage(
 
         if (autosaveEnabled && isUntouchedExistingMemo()) {
             exiting = true
-            navController.popBackStack()
+            backStack.popBackStack()
             return@launch
         }
 
@@ -140,7 +145,7 @@ fun MemoInputPage(
             viewModel.flushAutosave(text.text, currentVisibility, tags.toList(), clearDraftOnCreate = shareContent == null, location = locationState.value, createdAt = memoDate).suspendOnSuccess {
                 exiting = true
                 memosViewModel.refreshLocalSnapshot()
-                navController.popBackStack()
+                backStack.popBackStack()
             }.suspendOnErrorMessage { message ->
                 snackbarState.showSnackbar(message)
             }
@@ -150,7 +155,7 @@ fun MemoInputPage(
         baseline?.let {
             viewModel.editMemo(it.identifier, text.text, currentVisibility, tags.toList(), locationState.value, createdAt = memoDate).suspendOnSuccess {
                 memosViewModel.refreshLocalSnapshot()
-                navController.popBackStack()
+                backStack.popBackStack()
             }.suspendOnErrorMessage { message ->
                 snackbarState.showSnackbar(message)
             }
@@ -164,7 +169,7 @@ fun MemoInputPage(
             memoDateMillis = null
             viewModel.updateDraft("")
             memosViewModel.refreshLocalSnapshot()
-            navController.popBackStack()
+            backStack.popBackStack()
         }.suspendOnErrorMessage { message ->
             snackbarState.showSnackbar(message)
         }
@@ -191,14 +196,14 @@ fun MemoInputPage(
                 }
                 exiting = true
                 memosViewModel.refreshLocalSnapshot()
-                navController.popBackStackIfLifecycleIsResumed(lifecycleOwner)
+                backStack.popBackStackIfLifecycleIsResumed(lifecycleOwner)
             }
             return
         }
         if (text.text != initialContent || locationState.value != baseline?.location || memoDate != baseline?.date || currentVisibility != (baseline?.visibility ?: defaultVisibility) || viewModel.uploadResources.size != (baseline?.resources?.size ?: 0)) {
             showExitConfirmation = true
         } else {
-            navController.popBackStackIfLifecycleIsResumed(lifecycleOwner)
+            backStack.popBackStackIfLifecycleIsResumed(lifecycleOwner)
         }
     }
 
@@ -298,12 +303,12 @@ fun MemoInputPage(
                 },
                 onTakePhoto = {
                     try {
-                        val uri = MoeMemosFileProvider.getImageUri(navController.context)
+                        val uri = MoeMemosFileProvider.getImageUri(context)
                         photoImageUri = uri
                         takePhoto.launch(uri)
                     } catch (e: ActivityNotFoundException) {
                         coroutineScope.launch {
-                            snackbarState.showSnackbar(e.localizedMessage ?: navController.context.getString(R.string.unable_to_take_picture))
+                            snackbarState.showSnackbar(e.localizedMessage ?: unableToTakePictureMessage)
                         }
                     }
                 },
@@ -391,7 +396,7 @@ fun MemoInputPage(
                 locationState = MemoLocationChange(null)
                 memoDateMillis = null
                 if (memoIdentifier == null && shareContent == null) viewModel.updateDraft("")
-                navController.popBackStackIfLifecycleIsResumed(lifecycleOwner)
+                backStack.popBackStackIfLifecycleIsResumed(lifecycleOwner)
             },
             onDismiss = {
                 showExitConfirmation = false

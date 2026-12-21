@@ -3,7 +3,8 @@ package me.mudkip.moememos.data.service
 import android.content.Context
 import android.net.Uri
 import androidx.core.net.toUri
-import androidx.room.withTransaction
+import androidx.room3.immediateTransaction
+import androidx.room3.useWriterConnection
 import com.skydoves.sandwich.getOrNull
 import com.skydoves.sandwich.getOrThrow
 import com.skydoves.sandwich.retrofit.adapters.ApiResponseCallAdapterFactory
@@ -286,19 +287,21 @@ class AccountService @Inject constructor(
                     memoId = copyIdentifier
                 )
             }
-            database.withTransaction {
-                memoDao.insertMemo(
-                    memo.copy(
-                        identifier = copyIdentifier,
-                        remoteId = null,
-                        accountKey = targetAccountKey,
-                        needsSync = true,
-                        isDeleted = false,
-                        lastModified = now,
-                        lastSyncedAt = null
+            database.useWriterConnection { transactor ->
+                transactor.immediateTransaction {
+                    memoDao.insertMemo(
+                        memo.copy(
+                            identifier = copyIdentifier,
+                            remoteId = null,
+                            accountKey = targetAccountKey,
+                            needsSync = true,
+                            isDeleted = false,
+                            lastModified = now,
+                            lastSyncedAt = null
+                        )
                     )
-                )
-                copiedResources.forEach { memoDao.insertResource(it) }
+                    copiedResources.forEach { memoDao.insertResource(it) }
+                }
             }
         }
         return pending.size

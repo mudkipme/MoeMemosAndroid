@@ -29,10 +29,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.navigation.NavHostController
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
 import com.skydoves.sandwich.onSuccess
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -41,8 +45,9 @@ import me.mudkip.moememos.data.model.Account
 import me.mudkip.moememos.data.model.MemosAccount
 import me.mudkip.moememos.data.model.displayTitle
 import me.mudkip.moememos.ext.popBackStackIfLifecycleIsResumed
+import me.mudkip.moememos.ext.replaceAll
 import me.mudkip.moememos.ext.string
-import me.mudkip.moememos.ui.page.common.RouteName
+import me.mudkip.moememos.ui.page.common.AppRoute
 import me.mudkip.moememos.viewmodel.AccountViewModel
 import me.mudkip.moememos.viewmodel.LocalUserState
 import me.mudkip.moememos.viewmodel.LocalMemos
@@ -54,12 +59,14 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountPage(
-    navController: NavHostController,
+    backStack: NavBackStack<NavKey>,
     selectedAccountKey: String
 ) {
     val viewModel = hiltViewModel<AccountViewModel, AccountViewModel.AccountViewModelFactory> { factory ->
         factory.create(selectedAccountKey)
     }
+    val context = LocalContext.current
+    val resources = LocalResources.current
     val userStateViewModel = LocalUserState.current
     val memosViewModel = LocalMemos.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -88,7 +95,7 @@ fun AccountPage(
                 title = { Text(text = R.string.account_detail.string) },
                 navigationIcon = {
                     IconButton(onClick = {
-                        navController.popBackStackIfLifecycleIsResumed(lifecycleOwner)
+                        backStack.popBackStackIfLifecycleIsResumed(lifecycleOwner)
                     }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = R.string.back.string)
                     }
@@ -107,7 +114,7 @@ fun AccountPage(
                     coroutineScope.launch {
                         userStateViewModel.switchAccount(selectedAccountKey)
                             .onSuccess {
-                                navController.popBackStackIfLifecycleIsResumed(lifecycleOwner)
+                                backStack.popBackStackIfLifecycleIsResumed(lifecycleOwner)
                             }
                     }
                 },
@@ -118,22 +125,22 @@ fun AccountPage(
                         transferInProgress = false
                         result.onSuccess { count ->
                             if (count == 0) {
-                                Toast.makeText(navController.context, R.string.transfer_local_memos_empty.string, Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, R.string.transfer_local_memos_empty.string, Toast.LENGTH_SHORT).show()
                                 return@onSuccess
                             }
                             val name = target.getAccountInfo()?.displayTitle().orEmpty()
                             Toast.makeText(
-                                navController.context,
-                                navController.context.getString(R.string.transfer_local_memos_success, count, name),
+                                context,
+                                resources.getString(R.string.transfer_local_memos_success, count, name),
                                 Toast.LENGTH_SHORT
                             ).show()
                             // Show the copies where they went; returning to the list syncs them up.
                             // The switch happens even if loading the user fails (server offline).
                             userStateViewModel.switchAccount(target.accountKey())
-                            navController.popBackStackIfLifecycleIsResumed(lifecycleOwner)
+                            backStack.popBackStackIfLifecycleIsResumed(lifecycleOwner)
                         }.onFailure { error ->
                             val message = error.localizedMessage ?: R.string.transfer_local_memos_failed.string
-                            Toast.makeText(navController.context, message, Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                         }
                     }
                 },
@@ -156,7 +163,7 @@ fun AccountPage(
                     coroutineScope.launch {
                         userStateViewModel.switchAccount(selectedAccountKey)
                             .onSuccess {
-                                navController.popBackStackIfLifecycleIsResumed(lifecycleOwner)
+                                backStack.popBackStackIfLifecycleIsResumed(lifecycleOwner)
                             }
                     }
                 },
@@ -164,14 +171,9 @@ fun AccountPage(
                     coroutineScope.launch {
                         userStateViewModel.logout(selectedAccountKey)
                         if (userStateViewModel.currentAccount.first() == null) {
-                            navController.navigate(RouteName.ADD_ACCOUNT) {
-                                popUpTo(navController.graph.id) {
-                                    inclusive = true
-                                }
-                                launchSingleTop = true
-                            }
+                            backStack.replaceAll(AppRoute.AddAccount)
                         } else {
-                            navController.popBackStackIfLifecycleIsResumed(lifecycleOwner)
+                            backStack.popBackStackIfLifecycleIsResumed(lifecycleOwner)
                         }
                     }
                 }
@@ -187,7 +189,7 @@ fun AccountPage(
 
     LaunchedEffect(viewModel.exportSucceeded) {
         if (viewModel.exportSucceeded) {
-            Toast.makeText(navController.context, R.string.local_export_success.string, Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, R.string.local_export_success.string, Toast.LENGTH_SHORT).show()
             viewModel.clearBackupMessage()
         }
     }
@@ -205,12 +207,12 @@ fun AccountPage(
             title = { Text(R.string.import_local_account.string) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text(navController.context.getString(R.string.local_import_preview, preview.memos, preview.attachments))
+                    Text(stringResource(R.string.local_import_preview, preview.memos, preview.attachments))
                     Spacer(Modifier.height(12.dp))
                     Text(R.string.local_import_additive.string)
                     if (preview.existingMemos > 0) {
                         Spacer(Modifier.height(12.dp))
-                        Text(navController.context.getString(R.string.local_import_existing, preview.existingMemos))
+                        Text(stringResource(R.string.local_import_existing, preview.existingMemos))
                     }
                     if (preview.legacy) {
                         Spacer(Modifier.height(12.dp))
@@ -218,7 +220,7 @@ fun AccountPage(
                     }
                     if (preview.ignoredFiles > 0) {
                         Spacer(Modifier.height(12.dp))
-                        Text(navController.context.getString(R.string.local_import_ignored, preview.ignoredFiles))
+                        Text(stringResource(R.string.local_import_ignored, preview.ignoredFiles))
                     }
                 }
             },
@@ -235,7 +237,7 @@ fun AccountPage(
         AlertDialog(
             onDismissRequest = viewModel::clearBackupMessage,
             title = { Text(R.string.local_import_complete.string) },
-            text = { Text(navController.context.getString(R.string.local_import_result,
+            text = { Text(stringResource(R.string.local_import_result,
                 result.importedMemos, result.importedAttachments, result.skippedMemos, result.skippedAttachments)) },
             confirmButton = { TextButton(onClick = viewModel::clearBackupMessage) { Text(R.string.close.string) } },
         )

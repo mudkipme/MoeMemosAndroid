@@ -17,17 +17,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.mudkip.moememos.R
 import me.mudkip.moememos.data.model.Memo
 import me.mudkip.moememos.ext.navigateToComments
-import me.mudkip.moememos.ui.page.common.LocalRootNavController
+import me.mudkip.moememos.ui.page.common.LocalRootNavBackStack
 import me.mudkip.moememos.viewmodel.LocalMemos
 import me.mudkip.moememos.viewmodel.LocalUserState
 
 @Composable
 internal fun CommentButton(memo: Memo, reply: Boolean = false) {
-    val navController = LocalRootNavController.current
+    val backStack = LocalRootNavBackStack.current
     val account by LocalUserState.current.currentAccount.collectAsStateWithLifecycle()
     val count = LocalMemos.current.commentCounts[account?.accountKey().orEmpty() to memo.remoteId]
         ?: memo.commentCount ?: 0
-    TextButton(onClick = { navController.navigateToComments(memo.remoteId) }) {
+    TextButton(onClick = { backStack.navigateToComments(memo.remoteId) }) {
         Icon(
             if (reply) Icons.AutoMirrored.Outlined.Reply else Icons.Outlined.ChatBubbleOutline,
             contentDescription = stringResource(if (reply) R.string.reply else R.string.comments),

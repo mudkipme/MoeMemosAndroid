@@ -41,7 +41,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.navigation.NavHostController
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import me.mudkip.moememos.R
@@ -55,10 +56,10 @@ import me.mudkip.moememos.ext.popBackStackIfLifecycleIsResumed
 import me.mudkip.moememos.ext.settingsDataStore
 import me.mudkip.moememos.ext.string
 import me.mudkip.moememos.ui.component.MemosIcon
-import me.mudkip.moememos.ui.page.common.RouteName
+import me.mudkip.moememos.ui.page.common.AppRoute
 import me.mudkip.moememos.ui.security.AppLockAuthenticator
 import me.mudkip.moememos.ui.security.AppLockSession
-import me.mudkip.moememos.ui.security.findFragmentActivity
+import me.mudkip.moememos.ui.security.findActivity
 import me.mudkip.moememos.util.AppLanguage
 import me.mudkip.moememos.viewmodel.LocalUserState
 import me.mudkip.moememos.widget.WidgetUpdater
@@ -66,7 +67,7 @@ import me.mudkip.moememos.widget.WidgetUpdater
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsPage(
-    navController: NavHostController
+    backStack: NavBackStack<NavKey>
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val userStateViewModel = LocalUserState.current
@@ -129,7 +130,7 @@ fun SettingsPage(
         AppLanguage.setLanguage(context, tag)
         selectedLanguage = AppLanguage.currentTag()
         WidgetUpdater.updateWidgets(context)
-        context.findFragmentActivity()?.recreate()
+        context.findActivity()?.recreate()
     }
 
     val currentEditGesture = settings.usersList
@@ -180,7 +181,7 @@ fun SettingsPage(
                 title = { Text(text = R.string.settings.string) },
                 navigationIcon = {
                     ActionIconButton(label = R.string.back.string, onClick = {
-                        navController.popBackStackIfLifecycleIsResumed(lifecycleOwner)
+                        backStack.popBackStackIfLifecycleIsResumed(lifecycleOwner)
                     }) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
@@ -221,7 +222,7 @@ fun SettingsPage(
                                     )
                                 }
                             }) {
-                            navController.navigate("${RouteName.ACCOUNT}?accountKey=${account.accountKey()}")
+                            backStack.add(AppRoute.Account(account.accountKey()))
                         }
                     }
 
@@ -240,7 +241,7 @@ fun SettingsPage(
                                     )
                                 }
                             }) {
-                            navController.navigate("${RouteName.ACCOUNT}?accountKey=${account.accountKey()}")
+                            backStack.add(AppRoute.Account(account.accountKey()))
                         }
                     }
 
@@ -258,7 +259,7 @@ fun SettingsPage(
                                     )
                                 }
                             }) {
-                            navController.navigate("${RouteName.ACCOUNT}?accountKey=${account.accountKey()}")
+                            backStack.add(AppRoute.Account(account.accountKey()))
                         }
                     }
                 }
@@ -266,7 +267,7 @@ fun SettingsPage(
 
             item {
                 SettingItem(icon = Icons.Outlined.PersonAdd, text = R.string.add_account.string) {
-                    navController.navigate(RouteName.ADD_ACCOUNT)
+                    backStack.add(AppRoute.AddAccount)
                 }
             }
 

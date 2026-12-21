@@ -4,7 +4,10 @@ import android.content.Context
 import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.core.net.toUri
-import androidx.room.withTransaction
+import androidx.room3.deferredTransaction
+import androidx.room3.immediateTransaction
+import androidx.room3.useReaderConnection
+import androidx.room3.useWriterConnection
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -60,27 +63,29 @@ class LocalBackupService @Inject constructor(
     suspend fun export(destination: Uri) = withContext(Dispatchers.IO) {
         val coroutineContext = currentCoroutineContext()
         val dao = database.memoDao()
-        val data = database.withTransaction {
-            val memos = dao.getAllMemosForSync(accountKey).filterNot { it.isDeleted }.sortedBy { it.date }
-            val memoIds = memos.mapTo(hashSetOf()) { it.identifier }
-            val resources = dao.getAllResources(accountKey).filter { it.memoId == null || it.memoId in memoIds }
-            val memoRecords = memos.mapIndexed { index, memo ->
-                LocalBackupMemo(memo.identifier, "memos/$index.md", memo.date.toString(), memo.lastModified.toString(),
-                    memo.visibility.name, memo.pinned, memo.archived, memo.location)
+        val data = database.useReaderConnection { transactor ->
+            transactor.deferredTransaction {
+                val memos = dao.getAllMemosForSync(accountKey).filterNot { it.isDeleted }.sortedBy { it.date }
+                val memoIds = memos.mapTo(hashSetOf()) { it.identifier }
+                val resources = dao.getAllResources(accountKey).filter { it.memoId == null || it.memoId in memoIds }
+                val memoRecords = memos.mapIndexed { index, memo ->
+                    LocalBackupMemo(memo.identifier, "memos/$index.md", memo.date.toString(), memo.lastModified.toString(),
+                        memo.visibility.name, memo.pinned, memo.archived, memo.location)
+                }
+                val attachmentRecords = resources.mapIndexed { index, resource ->
+                    LocalBackupAttachment(resource.identifier, resource.memoId, resource.filename, resource.mimeType,
+                        resource.date.toString(), "attachments/$index")
+                }
+                LocalBackupData(
+                    LocalBackupManifest(exportedAt = Instant.now().toString(), memos = memoRecords, attachments = attachmentRecords),
+                    memoRecords.zip(memos).associate { (record, memo) -> record.contentFile to memo.content },
+                    attachmentRecords.zip(resources).associate { (record, resource) ->
+                        val uri = (resource.localUri ?: resource.uri).toUri()
+                        require(uri.scheme == "file" && uri.path != null) { R.string.missing_attachment_file.string.format(resource.filename) }
+                        record.file to File(requireNotNull(uri.path))
+                    },
+                )
             }
-            val attachmentRecords = resources.mapIndexed { index, resource ->
-                LocalBackupAttachment(resource.identifier, resource.memoId, resource.filename, resource.mimeType,
-                    resource.date.toString(), "attachments/$index")
-            }
-            LocalBackupData(
-                LocalBackupManifest(exportedAt = Instant.now().toString(), memos = memoRecords, attachments = attachmentRecords),
-                memoRecords.zip(memos).associate { (record, memo) -> record.contentFile to memo.content },
-                attachmentRecords.zip(resources).associate { (record, resource) ->
-                    val uri = (resource.localUri ?: resource.uri).toUri()
-                    require(uri.scheme == "file" && uri.path != null) { R.string.missing_attachment_file.string.format(resource.filename) }
-                    record.file to File(requireNotNull(uri.path))
-                },
-            )
         }
         // Build a complete archive before opening the user-selected destination.
         val archive = File.createTempFile("local-export-", ".zip", context.cacheDir)
@@ -132,44 +137,46 @@ class LocalBackupService @Inject constructor(
                 val createdFiles = mutableListOf<Uri>()
                 var committed = false
                 try {
-                    val result = database.withTransaction {
-                        val dao = database.memoDao()
-                        val data = prepared.data
-                        val existing = dao.getAllMemosForSync(accountKey).mapTo(hashSetOf()) { it.identifier }
-                        val pending = data.manifest.memos.filterNot { it.id in existing }
-                        val pendingIds = pending.mapTo(hashSetOf()) { it.id }
-                        pending.forEach { memo ->
-                            dao.insertImportedMemo(MemoEntity(
-                                identifier = memo.id, accountKey = accountKey,
-                                content = data.contents.getValue(memo.contentFile), date = Instant.parse(memo.createdAt),
-                                visibility = MemoVisibility.valueOf(memo.visibility), pinned = memo.pinned, archived = memo.archived,
-                                needsSync = false, lastModified = Instant.parse(memo.updatedAt), lastSyncedAt = null,
-                                location = memo.location,
-                            ))
-                        }
-                        var attachments = 0
-                        data.manifest.attachments.forEach { attachment ->
-                            if (attachment.memoId != null && attachment.memoId !in pendingIds) return@forEach
-                            if (attachment.memoId == null && dao.getResourceById(attachment.id, accountKey) != null) return@forEach
-                            // Register the intended destination before copying, so a failed copy is
-                            // cleaned up too. Only generated basenames reach FileStorage.
-                            val filename = "restore-${UUID.randomUUID()}"
-                            val uri = fileStorage.saveFile(accountKey, ByteArray(0), filename)
-                            createdFiles.add(uri)
-                            val copied = prepared.data.files.getValue(attachment.file).inputStream().use { input ->
-                                fileStorage.saveFile(accountKey, input, filename)
+                    val result = database.useWriterConnection { transactor ->
+                        transactor.immediateTransaction {
+                            val dao = database.memoDao()
+                            val data = prepared.data
+                            val existing = dao.getAllMemosForSync(accountKey).mapTo(hashSetOf()) { it.identifier }
+                            val pending = data.manifest.memos.filterNot { it.id in existing }
+                            val pendingIds = pending.mapTo(hashSetOf()) { it.id }
+                            pending.forEach { memo ->
+                                dao.insertImportedMemo(MemoEntity(
+                                    identifier = memo.id, accountKey = accountKey,
+                                    content = data.contents.getValue(memo.contentFile), date = Instant.parse(memo.createdAt),
+                                    visibility = MemoVisibility.valueOf(memo.visibility), pinned = memo.pinned, archived = memo.archived,
+                                    needsSync = false, lastModified = Instant.parse(memo.updatedAt), lastSyncedAt = null,
+                                    location = memo.location,
+                                ))
                             }
-                            dao.insertImportedResource(ResourceEntity(
-                                identifier = attachment.id, accountKey = accountKey, date = Instant.parse(attachment.createdAt),
-                                filename = attachment.filename, uri = copied.toString(), localUri = copied.toString(),
-                                mimeType = attachment.mimeType ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(
-                                    attachment.filename.substringAfterLast('.', "").lowercase(Locale.US)
-                                ), memoId = attachment.memoId,
-                            ))
-                            attachments++
+                            var attachments = 0
+                            data.manifest.attachments.forEach { attachment ->
+                                if (attachment.memoId != null && attachment.memoId !in pendingIds) return@forEach
+                                if (attachment.memoId == null && dao.getResourceById(attachment.id, accountKey) != null) return@forEach
+                                // Register the intended destination before copying, so a failed copy is
+                                // cleaned up too. Only generated basenames reach FileStorage.
+                                val filename = "restore-${UUID.randomUUID()}"
+                                val uri = fileStorage.saveFile(accountKey, ByteArray(0), filename)
+                                createdFiles.add(uri)
+                                val copied = prepared.data.files.getValue(attachment.file).inputStream().use { input ->
+                                    fileStorage.saveFile(accountKey, input, filename)
+                                }
+                                dao.insertImportedResource(ResourceEntity(
+                                    identifier = attachment.id, accountKey = accountKey, date = Instant.parse(attachment.createdAt),
+                                    filename = attachment.filename, uri = copied.toString(), localUri = copied.toString(),
+                                    mimeType = attachment.mimeType ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(
+                                        attachment.filename.substringAfterLast('.', "").lowercase(Locale.US)
+                                    ), memoId = attachment.memoId,
+                                ))
+                                attachments++
+                            }
+                            LocalImportResult(pending.size, data.manifest.memos.size - pending.size,
+                                attachments, data.manifest.attachments.size - attachments)
                         }
-                        LocalImportResult(pending.size, data.manifest.memos.size - pending.size,
-                            attachments, data.manifest.attachments.size - attachments)
                     }
                     committed = true
                     WidgetUpdater.updateWidgets(context)
