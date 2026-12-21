@@ -1,0 +1,20 @@
+## What's Changed
+* Added support for Memos 26.11.2 and 26.11.3.
+* Updated dependencies and refreshed the UI with Material 3 Expressive components and a floating editor toolbar.
+* Added support for memo comments.
+* Added support for editing memo dates and times.
+* Added a floating Quick Memo overlay from the text selection menu by @leonida92.
+* Added keyboard shortcut support.
+* Added scrollable tag suggestions in the memo editor toolbar.
+* Added support for saving memo attachments with the Android file picker.
+* Improved numbered list continuation on Enter and wrapped Markdown table cells instead of truncating them by @PedroFlores199.
+* Fixed captured camera photos being lost when the editor is recreated by @PedroFlores199.
+* Added Spanish localization by @PedroFlores199.
+* Added Arabic localization by @moamen-ui.
+
+## New Contributors
+* @PedroFlores199 made their first contribution in https://github.com/mudkipme/MoeMemosAndroid/pull/420
+* @leonida92 made their first contribution in https://github.com/mudkipme/MoeMemosAndroid/pull/430
+* @moamen-ui made their first contribution in https://github.com/mudkipme/MoeMemosAndroid/pull/431
+
+**Full Changelog**: https://github.com/mudkipme/MoeMemosAndroid/compare/2.1.0...2.2.0
