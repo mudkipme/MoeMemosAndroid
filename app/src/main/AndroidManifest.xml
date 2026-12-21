@@ -28,6 +28,7 @@
             android:name=".MainActivity"
             android:launchMode="singleTask"
             android:exported="true"
+            android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.MoeMemos">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
