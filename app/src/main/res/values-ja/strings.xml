@@ -143,4 +143,10 @@
     <string name="location_unavailable">現在地を取得できませんでした。再試行するか、座標を手動で入力してください。</string>
     <string name="location_settings">位置情報の設定</string>
     <string name="location_no_map_app">利用できる地図アプリやブラウザがありません。</string>
+    <string name="memo_date">日時</string>
+    <string name="next">次へ</string>
+    <string name="select_time">時刻を選択</string>
+    <string name="switch_to_text_input">テキスト入力に切り替え</string>
+    <string name="switch_to_clock_input">時計入力に切り替え</string>
+    <string name="clear_date">日時をクリア</string>
 </resources>

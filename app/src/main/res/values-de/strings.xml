@@ -149,4 +149,10 @@
     <string name="location_unavailable">Der aktuelle Standort konnte nicht ermittelt werden. Versuche es erneut oder gib Koordinaten manuell ein.</string>
     <string name="location_settings">Standorteinstellungen</string>
     <string name="location_no_map_app">Keine Karten-App und kein Browser verfügbar.</string>
+    <string name="memo_date">Datum &amp; Uhrzeit</string>
+    <string name="next">Weiter</string>
+    <string name="select_time">Uhrzeit auswählen</string>
+    <string name="switch_to_text_input">Zur Texteingabe wechseln</string>
+    <string name="switch_to_clock_input">Zur Uhreneingabe wechseln</string>
+    <string name="clear_date">Datum entfernen</string>
 </resources>

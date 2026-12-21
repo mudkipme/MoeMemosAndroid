@@ -63,7 +63,8 @@ class LocalDatabaseRepository(
         resources: List<ResourceEntity>,
         tags: List<String>?,
         deferPush: Boolean,
-        location: MemoLocation?
+        location: MemoLocation?,
+        createdAt: Instant?
     ): ApiResponse<MemoEntity> {
         return try {
             val now = Instant.now()
@@ -72,7 +73,7 @@ class LocalDatabaseRepository(
                 accountKey = accountKey,
                 content = content,
                 location = location,
-                date = now,
+                date = createdAt ?: now,
                 visibility = visibility,
                 pinned = false,
                 archived = false,
@@ -106,7 +107,8 @@ class LocalDatabaseRepository(
         tags: List<String>?,
         pinned: Boolean?,
         deferPush: Boolean,
-        location: MemoLocationChange?
+        location: MemoLocationChange?,
+        createdAt: Instant?
     ): ApiResponse<MemoEntity> {
         return try {
             val existingMemo = memoDao.getMemoById(identifier, accountKey)
@@ -116,6 +118,7 @@ class LocalDatabaseRepository(
             val updatedMemo = existingMemo.copy(
                 content = content ?: existingMemo.content,
                 location = if (location != null) location.value else existingMemo.location,
+                date = createdAt ?: existingMemo.date,
                 visibility = visibility ?: existingMemo.visibility,
                 pinned = pinned ?: existingMemo.pinned,
                 lastModified = updatedAt,

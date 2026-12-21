@@ -33,6 +33,7 @@ abstract class RemoteRepository {
         tags: List<String>? = null,
         pinned: Boolean? = null,
         archived: Boolean? = null,
+        createdAt: Instant? = null,
         location: MemoLocationChange? = null
     ): ApiResponse<Memo>
 

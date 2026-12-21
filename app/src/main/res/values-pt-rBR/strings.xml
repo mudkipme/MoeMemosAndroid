@@ -143,4 +143,10 @@
     <string name="location_unavailable">Não foi possível obter sua localização atual. Tente novamente ou insira as coordenadas manualmente.</string>
     <string name="location_settings">Configurações de localização</string>
     <string name="location_no_map_app">Nenhum aplicativo de mapas ou navegador disponível.</string>
+    <string name="memo_date">Data e hora</string>
+    <string name="next">Próximo</string>
+    <string name="select_time">Selecionar hora</string>
+    <string name="switch_to_text_input">Alternar para entrada de texto</string>
+    <string name="switch_to_clock_input">Alternar para relógio</string>
+    <string name="clear_date">Limpar data</string>
 </resources>

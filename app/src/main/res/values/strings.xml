@@ -224,4 +224,10 @@
     <string name="quick_memo_save_failed">Failed to save memo</string>
     <string name="quick_memo_sign_in_prompt">Sign in or add an account in Moe Memos to save quick memos.</string>
     <string name="quick_memo_open_app">Open Moe Memos</string>
+    <string name="memo_date">Date &amp; time</string>
+    <string name="next">Next</string>
+    <string name="select_time">Select time</string>
+    <string name="switch_to_text_input">Switch to text input</string>
+    <string name="switch_to_clock_input">Switch to clock input</string>
+    <string name="clear_date">Clear date</string>
 </resources>

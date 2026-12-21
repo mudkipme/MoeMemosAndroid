@@ -223,6 +223,7 @@ class MemosV1Repository(
         tags: List<String>?,
         pinned: Boolean?,
         archived: Boolean?,
+        createdAt: Instant?,
         location: MemoLocationChange?
     ): ApiResponse<Memo> {
         val request = UpdateMemoRequest(
@@ -230,6 +231,7 @@ class MemosV1Repository(
             visibility = visibility?.let { MemosVisibility.fromMemoVisibility(it) },
             pinned = pinned,
             state = archived?.let { isArchived -> if (isArchived) MemosV1State.ARCHIVED else MemosV1State.NORMAL },
+            createTime = createdAt,
             updateTime = Instant.now(),
             attachments = resourceRemoteIds?.map { MemosV1Resource(name = getName(it)) },
             location = location?.value

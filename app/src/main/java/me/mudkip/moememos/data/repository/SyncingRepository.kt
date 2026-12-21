@@ -111,7 +111,8 @@ class SyncingRepository(
         resources: List<ResourceEntity>,
         tags: List<String>?,
         deferPush: Boolean,
-        location: MemoLocation?
+        location: MemoLocation?,
+        createdAt: Instant?
     ): ApiResponse<MemoEntity> {
         return try {
             val now = Instant.now()
@@ -121,7 +122,7 @@ class SyncingRepository(
                 accountKey = accountKey,
                 content = content,
                 location = location,
-                date = now,
+                date = createdAt ?: now,
                 visibility = visibility,
                 pinned = false,
                 archived = false,
@@ -156,7 +157,8 @@ class SyncingRepository(
         tags: List<String>?,
         pinned: Boolean?,
         deferPush: Boolean,
-        location: MemoLocationChange?
+        location: MemoLocationChange?,
+        createdAt: Instant?
     ): ApiResponse<MemoEntity> {
         return try {
             var updatedMemo: MemoEntity
@@ -169,6 +171,7 @@ class SyncingRepository(
                 updatedMemo = existingMemo.copy(
                     content = content ?: existingMemo.content,
                     location = if (location != null) location.value else existingMemo.location,
+                    date = createdAt ?: existingMemo.date,
                     visibility = visibility ?: existingMemo.visibility,
                     pinned = pinned ?: existingMemo.pinned,
                     needsSync = true,
@@ -633,6 +636,7 @@ class SyncingRepository(
                 visibility = local.visibility,
                 pinned = local.pinned,
                 archived = local.archived,
+                createdAt = local.date,
                 location = MemoLocationChange(local.location)
             )
             if (updated is ApiResponse.Success) {
@@ -888,6 +892,9 @@ class SyncingRepository(
 
     private suspend fun memoEquivalent(local: MemoEntity, remote: Memo): Boolean {
         if (local.location != remote.location) {
+            return false
+        }
+        if (local.date.epochSecond != remote.date.epochSecond) {
             return false
         }
         if (local.content != remote.content) {

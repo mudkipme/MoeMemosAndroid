@@ -2,6 +2,7 @@ package me.mudkip.moememos.ui.page.memoinput
 
 import android.content.ClipData
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Attachment
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckBox
+import androidx.compose.material.icons.outlined.EditCalendar
 import androidx.compose.material.icons.outlined.FormatBold
 import androidx.compose.material.icons.outlined.FormatItalic
 import androidx.compose.material.icons.outlined.FormatListNumbered
@@ -42,6 +44,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -76,6 +80,7 @@ import me.mudkip.moememos.ui.component.Attachment
 import me.mudkip.moememos.ui.component.InputImage
 import me.mudkip.moememos.ui.component.MemoLocationRow
 import me.mudkip.moememos.viewmodel.MemoInputViewModel
+import java.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -172,6 +177,8 @@ internal fun MemoInputBottomBar(
     onPickAttachment: () -> Unit,
     onTakePhoto: () -> Unit,
     onFormat: (MarkdownFormat) -> Unit,
+    showDate: Boolean = false,
+    onDateClick: () -> Unit = {},
     showLocation: Boolean = false,
     onLocationClick: () -> Unit = {},
 ) {
@@ -250,6 +257,12 @@ internal fun MemoInputBottomBar(
                     Icon(Icons.Outlined.PhotoCamera, contentDescription = stringResource(R.string.take_photo))
                 }
 
+                if (showDate) {
+                    ActionIconButton(label = stringResource(R.string.memo_date), onClick = onDateClick) {
+                        Icon(Icons.Outlined.EditCalendar, contentDescription = stringResource(R.string.memo_date))
+                    }
+                }
+
                 if (showLocation) {
                     ActionIconButton(label = stringResource(R.string.memo_location), onClick = onLocationClick) {
                         Icon(Icons.Outlined.LocationOn, contentDescription = stringResource(R.string.memo_location))
@@ -275,6 +288,9 @@ internal fun MemoInputEditor(
     onDroppedText: (String) -> Unit,
     uploadResources: List<ResourceEntity>,
     inputViewModel: MemoInputViewModel,
+    date: Instant? = null,
+    onDateClick: () -> Unit = {},
+    onDateClear: (() -> Unit)? = null,
     location: MemoLocation? = null,
     onLocationClick: () -> Unit = {},
 ) {
@@ -314,6 +330,15 @@ internal fun MemoInputEditor(
                 }
             )
     ) {
+        date?.let {
+            MemoDateRow(
+                date = it,
+                modifier = Modifier.padding(horizontal = 20.dp),
+                onClick = onDateClick,
+                onClear = onDateClear,
+            )
+        }
+
         OutlinedTextField(
             modifier = Modifier
                 .fillMaxWidth()
@@ -359,6 +384,47 @@ internal fun MemoInputEditor(
                         onRemove = { inputViewModel.deleteResource(resource.identifier) }
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MemoDateRow(
+    date: Instant,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    onClear: (() -> Unit)? = null,
+) {
+    Row(
+        modifier = modifier
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(
+            Icons.Outlined.EditCalendar,
+            contentDescription = stringResource(R.string.memo_date),
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            text = formatMemoDateTime(date),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        if (onClear != null) {
+            IconButton(
+                onClick = onClear,
+                modifier = Modifier.size(24.dp),
+            ) {
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.clear_date),
+                    modifier = Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
             }
         }
     }

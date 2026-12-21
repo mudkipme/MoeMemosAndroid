@@ -154,4 +154,10 @@
     <string name="location_unavailable">無法取得目前位置。請重試或手動輸入座標。</string>
     <string name="location_settings">定位設定</string>
     <string name="location_no_map_app">沒有可用的地圖應用程式或瀏覽器。</string>
+    <string name="memo_date">日期與時間</string>
+    <string name="next">下一步</string>
+    <string name="select_time">選擇時間</string>
+    <string name="switch_to_text_input">切換至文字輸入</string>
+    <string name="switch_to_clock_input">切換至時鐘輸入</string>
+    <string name="clear_date">清除日期</string>
 </resources>

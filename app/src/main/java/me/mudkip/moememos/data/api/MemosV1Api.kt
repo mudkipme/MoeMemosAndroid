@@ -124,6 +124,8 @@ data class UpdateMemoRequest(
     val state: MemosV1State? = null,
     val pinned: Boolean? = null,
     @Serializable(with = Rfc3339InstantSerializer::class)
+    val createTime: Instant? = null,
+    @Serializable(with = Rfc3339InstantSerializer::class)
     val updateTime: Instant? = null,
     val attachments: List<MemosV1Resource>? = null,
     val location: MemoLocation? = null,
@@ -134,6 +136,7 @@ data class UpdateMemoRequest(
         if (visibility != null) add("visibility")
         if (state != null) add("state")
         if (pinned != null) add("pinned")
+        if (createTime != null) add("create_time")
         if (updateTime != null) add("update_time")
         if (attachments != null) add("attachments")
         if (includeLocation) add("location")

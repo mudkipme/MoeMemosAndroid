@@ -142,4 +142,10 @@
     <string name="location_unavailable">Не вдалося визначити поточне місцезнаходження. Спробуйте ще раз або введіть координати вручну.</string>
     <string name="location_settings">Налаштування місцезнаходження</string>
     <string name="location_no_map_app">Немає доступного застосунку карт або браузера.</string>
+    <string name="memo_date">Дата й час</string>
+    <string name="next">Далі</string>
+    <string name="select_time">Виберіть час</string>
+    <string name="switch_to_text_input">Перемкнути на текстове введення</string>
+    <string name="switch_to_clock_input">Перемкнути на годинник</string>
+    <string name="clear_date">Очистити дату</string>
 </resources>
