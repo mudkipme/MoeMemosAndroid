@@ -7,7 +7,8 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -70,6 +71,7 @@ internal fun ExploreListContent(memos: LazyPagingItems<Memo>, contentPadding: Pa
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PagingStatus(loadState: LoadState, onRetry: () -> Unit) {
     if (loadState is LoadState.NotLoading) return
@@ -81,7 +83,7 @@ internal fun PagingStatus(loadState: LoadState, onRetry: () -> Unit) {
     ) {
         when (loadState) {
             is LoadState.Loading -> {
-                CircularProgressIndicator()
+                LoadingIndicator()
                 Text(stringResource(R.string.loading))
             }
             is LoadState.Error -> {

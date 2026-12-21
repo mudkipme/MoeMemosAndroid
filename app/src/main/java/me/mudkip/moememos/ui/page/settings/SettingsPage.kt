@@ -1,6 +1,9 @@
 package me.mudkip.moememos.ui.page.settings
 
 import android.app.Activity
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -20,9 +23,11 @@ import androidx.compose.material.icons.outlined.Source
 import androidx.compose.material.icons.outlined.Web
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import me.mudkip.moememos.ui.component.ActionIconButton
 import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -64,7 +69,7 @@ import me.mudkip.moememos.util.AppLanguage
 import me.mudkip.moememos.viewmodel.LocalUserState
 import me.mudkip.moememos.widget.WidgetUpdater
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsPage(
     backStack: NavBackStack<NavKey>
@@ -193,233 +198,231 @@ fun SettingsPage(
             )
         }
     ) { innerPadding ->
-        LazyColumn(contentPadding = innerPadding) {
+        LazyColumn(
+            contentPadding = PaddingValues(
+                top = innerPadding.calculateTopPadding(),
+                bottom = innerPadding.calculateBottomPadding() + 24.dp,
+            ),
+            modifier = Modifier.padding(horizontal = 16.dp),
+        ) {
             item {
-                Text(
-                    R.string.accounts.string,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp, 10.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.outline
-                )
+                SettingsSectionHeader(R.string.accounts.string)
             }
 
-            accounts.forEach { account ->
-                when (account) {
-                    is Account.MemosV0 -> item {
-                        SettingItem(
-                            icon = MemosIcon,
-                            text = account.info.displayTitle(),
-                            subtitle = account.info.host,
-                            trailingIcon = {
-                                if (currentAccount?.accountKey() == account.accountKey()) {
-                                    Icon(
-                                        Icons.Outlined.Check,
-                                        contentDescription = R.string.account_selected.string,
-                                        modifier = Modifier.padding(start = 16.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+            item {
+                val accountGroupCount = accounts.size + 1
+                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                    accounts.forEachIndexed { index, account ->
+                        val shapes = ListItemDefaults.segmentedShapes(index = index, count = accountGroupCount)
+                        when (account) {
+                            is Account.MemosV0 -> SettingItem(
+                                icon = MemosIcon,
+                                text = account.info.displayTitle(),
+                                subtitle = account.info.host,
+                                shapes = shapes,
+                                trailingIcon = {
+                                    if (currentAccount?.accountKey() == account.accountKey()) {
+                                        Icon(
+                                            Icons.Outlined.Check,
+                                            contentDescription = R.string.account_selected.string,
+                                            modifier = Modifier.padding(start = 16.dp),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                 }
-                            }) {
-                            backStack.add(AppRoute.Account(account.accountKey()))
+                            ) {
+                                backStack.add(AppRoute.Account(account.accountKey()))
+                            }
+
+                            is Account.MemosV1 -> SettingItem(
+                                icon = MemosIcon,
+                                text = account.info.displayTitle(),
+                                subtitle = account.info.host,
+                                shapes = shapes,
+                                trailingIcon = {
+                                    if (currentAccount?.accountKey() == account.accountKey()) {
+                                        Icon(
+                                            Icons.Outlined.Check,
+                                            contentDescription = R.string.account_selected.string,
+                                            modifier = Modifier.padding(start = 16.dp),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            ) {
+                                backStack.add(AppRoute.Account(account.accountKey()))
+                            }
+
+                            is Account.Local -> SettingItem(
+                                icon = Icons.Outlined.Home,
+                                text = R.string.local_account.string,
+                                shapes = shapes,
+                                trailingIcon = {
+                                    if (currentAccount?.accountKey() == account.accountKey()) {
+                                        Icon(
+                                            Icons.Outlined.Check,
+                                            contentDescription = R.string.account_selected.string,
+                                            modifier = Modifier.padding(start = 16.dp),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            ) {
+                                backStack.add(AppRoute.Account(account.accountKey()))
+                            }
                         }
                     }
 
-                    is Account.MemosV1 -> item {
-                        SettingItem(
-                            icon = MemosIcon,
-                            text = account.info.displayTitle(),
-                            subtitle = account.info.host,
-                            trailingIcon = {
-                                if (currentAccount?.accountKey() == account.accountKey()) {
-                                    Icon(
-                                        Icons.Outlined.Check,
-                                        contentDescription = R.string.account_selected.string,
-                                        modifier = Modifier.padding(start = 16.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }) {
-                            backStack.add(AppRoute.Account(account.accountKey()))
+                    SettingItem(
+                        icon = Icons.Outlined.PersonAdd,
+                        text = R.string.add_account.string,
+                        shapes = ListItemDefaults.segmentedShapes(index = accounts.size, count = accountGroupCount),
+                    ) {
+                        backStack.add(AppRoute.AddAccount)
+                    }
+                }
+            }
+
+            item {
+                SettingsSectionHeader(R.string.preferences.string)
+            }
+
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                    SettingItem(
+                        icon = Icons.Outlined.Language,
+                        text = R.string.language.string,
+                        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
+                        trailingIcon = {
+                            Text(
+                                text = AppLanguage.options.firstOrNull { it.tag == selectedLanguage }?.displayName
+                                    ?: R.string.language_system_default.string,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
+                    ) {
+                        showLanguageDialog = true
                     }
 
-                    is Account.Local -> item {
-                        SettingItem(
-                            icon = Icons.Outlined.Home,
-                            text = R.string.local_account.string,
-                            trailingIcon = {
-                                if (currentAccount?.accountKey() == account.accountKey()) {
-                                    Icon(
-                                        Icons.Outlined.Check,
-                                        contentDescription = R.string.account_selected.string,
-                                        modifier = Modifier.padding(start = 16.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }) {
-                            backStack.add(AppRoute.Account(account.accountKey()))
+                    SettingItem(
+                        icon = Icons.Outlined.Edit,
+                        text = R.string.edit_gesture.string,
+                        shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
+                        trailingIcon = {
+                            Text(
+                                text = currentEditGesture.titleResource.string,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
+                    ) {
+                        showEditGestureDialog = true
                     }
+
+                    SettingSwitchItem(
+                        icon = Icons.Outlined.Save,
+                        text = R.string.autosave.string,
+                        subtitle = R.string.autosave_summary.string,
+                        checked = autosaveEnabled,
+                        shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
+                        onCheckedChange = ::setAutosaveEnabled,
+                    )
+
+                    SettingSwitchItem(
+                        icon = Icons.Outlined.Archive,
+                        text = R.string.search_include_archived.string,
+                        subtitle = R.string.search_include_archived_summary.string,
+                        checked = searchIncludesArchived,
+                        shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+                        onCheckedChange = ::setSearchIncludesArchived,
+                    )
                 }
             }
 
             item {
-                SettingItem(icon = Icons.Outlined.PersonAdd, text = R.string.add_account.string) {
-                    backStack.add(AppRoute.AddAccount)
-                }
+                SettingsSectionHeader(R.string.security.string)
             }
 
             item {
-                Text(
-                    R.string.preferences.string,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp, 10.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.outline
-                )
-            }
-
-            item {
-                SettingItem(
-                    icon = Icons.Outlined.Language,
-                    text = R.string.language.string,
-                    trailingIcon = {
-                        Text(
-                            text = AppLanguage.options.firstOrNull { it.tag == selectedLanguage }?.displayName
-                                ?: R.string.language_system_default.string,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                ) {
-                    showLanguageDialog = true
-                }
-            }
-
-            item {
-                SettingItem(
-                    icon = Icons.Outlined.Edit,
-                    text = R.string.edit_gesture.string,
-                    trailingIcon = {
-                        Text(
-                            text = currentEditGesture.titleResource.string,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                ) {
-                    showEditGestureDialog = true
-                }
-            }
-
-            item {
-                SettingSwitchItem(
-                    icon = Icons.Outlined.Save,
-                    text = R.string.autosave.string,
-                    subtitle = R.string.autosave_summary.string,
-                    checked = autosaveEnabled,
-                    onCheckedChange = ::setAutosaveEnabled,
-                )
-            }
-
-            item {
-                SettingSwitchItem(
-                    icon = Icons.Outlined.Archive,
-                    text = R.string.search_include_archived.string,
-                    subtitle = R.string.search_include_archived_summary.string,
-                    checked = searchIncludesArchived,
-                    onCheckedChange = ::setSearchIncludesArchived,
-                )
-            }
-
-            item {
-                Text(
-                    R.string.security.string,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp, 10.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.outline
-                )
-            }
-
-            item {
+                val securityCount = if (hasClientCertificate) 3 else 2
                 val appLockToggleEnabled = appLockSupported || settings.appLockEnabled
-                SettingSwitchItem(
-                    icon = Icons.Outlined.Lock,
-                    text = R.string.app_lock.string,
-                    subtitle = if (appLockSupported) {
-                        R.string.app_lock_summary.string
-                    } else {
-                        R.string.app_lock_unavailable_short.string
-                    },
-                    checked = settings.appLockEnabled,
-                    enabled = appLockToggleEnabled,
-                    onCheckedChange = ::setAppLockEnabled,
-                )
-            }
-            item {
-                SettingItem(
-                    icon = Icons.Outlined.Lock,
-                    text = R.string.client_certificate.string,
-                    subtitle = if (hasClientCertificate) {
-                        R.string.client_certificate_selected.string
-                    } else {
-                        R.string.client_certificate_not_selected.string
-                    }
-                ) {
-                    chooseClientCertificate()
-                }
-            }
+                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                    SettingSwitchItem(
+                        icon = Icons.Outlined.Lock,
+                        text = R.string.app_lock.string,
+                        subtitle = if (appLockSupported) {
+                            R.string.app_lock_summary.string
+                        } else {
+                            R.string.app_lock_unavailable_short.string
+                        },
+                        checked = settings.appLockEnabled,
+                        enabled = appLockToggleEnabled,
+                        shapes = ListItemDefaults.segmentedShapes(index = 0, count = securityCount),
+                        onCheckedChange = ::setAppLockEnabled,
+                    )
 
-            if (hasClientCertificate) {
-                item {
                     SettingItem(
                         icon = Icons.Outlined.Lock,
-                        text = R.string.remove_client_certificate.string,
-                        subtitle = R.string.remove_client_certificate_message.string
+                        text = R.string.client_certificate.string,
+                        subtitle = if (hasClientCertificate) {
+                            R.string.client_certificate_selected.string
+                        } else {
+                            R.string.client_certificate_not_selected.string
+                        },
+                        shapes = ListItemDefaults.segmentedShapes(index = 1, count = securityCount),
                     ) {
-                        showRemoveCertificateDialog = true
+                        chooseClientCertificate()
+                    }
+
+                    if (hasClientCertificate) {
+                        SettingItem(
+                            icon = Icons.Outlined.Lock,
+                            text = R.string.remove_client_certificate.string,
+                            subtitle = R.string.remove_client_certificate_message.string,
+                            shapes = ListItemDefaults.segmentedShapes(index = 2, count = securityCount),
+                        ) {
+                            showRemoveCertificateDialog = true
+                        }
                     }
                 }
             }
 
             item {
-                Text(
-                    R.string.about.string,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp, 10.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.outline
-                )
+                SettingsSectionHeader(R.string.about.string)
             }
 
             item {
-                SettingItem(icon = Icons.Outlined.Web, text = R.string.website.string) {
-                    uriHandler.openUri("https://memos.moe")
-                }
-            }
+                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                    SettingItem(
+                        icon = Icons.Outlined.Web,
+                        text = R.string.website.string,
+                        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
+                    ) {
+                        uriHandler.openUri("https://memos.moe")
+                    }
 
-            item {
-                SettingItem(icon = Icons.Outlined.Lock, text = R.string.privacy_policy.string) {
-                    uriHandler.openUri("https://memos.moe/privacy")
-                }
-            }
+                    SettingItem(
+                        icon = Icons.Outlined.Lock,
+                        text = R.string.privacy_policy.string,
+                        shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
+                    ) {
+                        uriHandler.openUri("https://memos.moe/privacy")
+                    }
 
-            item {
-                SettingItem(icon = Icons.Outlined.Source, text = R.string.acknowledgements.string) {
-                    uriHandler.openUri("https://memos.moe/android-acknowledgements")
-                }
-            }
+                    SettingItem(
+                        icon = Icons.Outlined.Source,
+                        text = R.string.acknowledgements.string,
+                        shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
+                    ) {
+                        uriHandler.openUri("https://memos.moe/android-acknowledgements")
+                    }
 
-            item {
-                SettingItem(
-                    icon = Icons.Outlined.BugReport,
-                    text = R.string.report_an_issue.string
-                ) {
-                    uriHandler.openUri("https://github.com/mudkipme/MoeMemosAndroid/issues")
+                    SettingItem(
+                        icon = Icons.Outlined.BugReport,
+                        text = R.string.report_an_issue.string,
+                        shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+                    ) {
+                        uriHandler.openUri("https://github.com/mudkipme/MoeMemosAndroid/issues")
+                    }
                 }
             }
         }
@@ -539,6 +542,18 @@ fun SettingsPage(
             }
         )
     }
+}
+
+@Composable
+private fun SettingsSectionHeader(title: String) {
+    Text(
+        text = title,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, top = 20.dp, end = 12.dp, bottom = 8.dp),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+    )
 }
 
 @Composable
