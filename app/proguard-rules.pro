@@ -110,3 +110,8 @@
 -dontwarn org.conscrypt.**
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
+
+# Prevent non-deterministic R8 narrowing of Continuation to ContinuationImpl in reproducible builds.
+-keep class kotlinx.coroutines.flow.FlowKt__LimitKt {
+    *** *emitAbort*(...);
+}
