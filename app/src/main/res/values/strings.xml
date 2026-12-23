@@ -231,4 +231,5 @@
     <string name="switch_to_text_input">Switch to text input</string>
     <string name="switch_to_clock_input">Switch to clock input</string>
     <string name="clear_date">Clear date</string>
+    <string name="local_short">Local</string>
 </resources>

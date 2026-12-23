@@ -155,4 +155,5 @@
     <string name="switch_to_text_input">Zur Texteingabe wechseln</string>
     <string name="switch_to_clock_input">Zur Uhreneingabe wechseln</string>
     <string name="clear_date">Datum entfernen</string>
+    <string name="local_short">Lokal</string>
 </resources>

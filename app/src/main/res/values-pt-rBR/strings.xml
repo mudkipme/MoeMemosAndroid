@@ -149,4 +149,5 @@
     <string name="switch_to_text_input">Alternar para entrada de texto</string>
     <string name="switch_to_clock_input">Alternar para relógio</string>
     <string name="clear_date">Limpar data</string>
+    <string name="local_short">Local</string>
 </resources>

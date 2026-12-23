@@ -210,4 +210,5 @@
     <string name="switch_to_text_input">切换到文本输入</string>
     <string name="switch_to_clock_input">切换到时钟输入</string>
     <string name="clear_date">清除日期</string>
+    <string name="local_short">本地</string>
 </resources>
