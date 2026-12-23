@@ -11,7 +11,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSearchBarState
@@ -100,39 +99,38 @@ internal fun MemoSearchBar(
     onBack: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
-    val searchBarState = rememberSearchBarState()
-    SearchBar(
-        state = searchBarState,
+    val containerColor = SearchBarDefaults.colors().containerColor
+    SearchBarDefaults.InputField(
+        textFieldState = searchText,
+        searchBarState = rememberSearchBarState(),
+        onSearch = { focusManager.clearFocus() },
         modifier = Modifier
             .windowInsetsPadding(SearchBarDefaults.windowInsets)
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .fillMaxWidth(),
-        inputField = {
-            SearchBarDefaults.InputField(
-                textFieldState = searchText,
-                searchBarState = searchBarState,
-                onSearch = { focusManager.clearFocus() },
-                modifier = Modifier.focusRequester(focusRequester),
-                placeholder = { Text(stringResource(R.string.search)) },
-                leadingIcon = {
-                    ActionIconButton(label = stringResource(R.string.back), onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = null)
-                    }
-                },
-                trailingIcon = {
-                    if (searchText.text.isNotEmpty()) {
-                        ActionIconButton(
-                            label = stringResource(R.string.clear_search),
-                            onClick = {
-                                searchText.edit { replace(0, length, "") }
-                                focusRequester.requestFocus()
-                            },
-                        ) {
-                            Icon(Icons.Filled.Close, contentDescription = null)
-                        }
-                    }
-                },
-            )
+            .fillMaxWidth()
+            .focusRequester(focusRequester),
+        colors = SearchBarDefaults.inputFieldColors(
+            focusedContainerColor = containerColor,
+            unfocusedContainerColor = containerColor,
+        ),
+        placeholder = { Text(stringResource(R.string.search)) },
+        leadingIcon = {
+            ActionIconButton(label = stringResource(R.string.back), onClick = onBack) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = null)
+            }
+        },
+        trailingIcon = {
+            if (searchText.text.isNotEmpty()) {
+                ActionIconButton(
+                    label = stringResource(R.string.clear_search),
+                    onClick = {
+                        searchText.edit { replace(0, length, "") }
+                        focusRequester.requestFocus()
+                    },
+                ) {
+                    Icon(Icons.Filled.Close, contentDescription = null)
+                }
+            }
         },
     )
     LaunchedEffect(Unit) { focusRequester.requestFocus() }

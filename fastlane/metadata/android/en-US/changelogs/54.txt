@@ -1,0 +1,4 @@
+## What's Changed
+* Fixed an issue that prevented the on-screen keyboard from appearing when searching memos.
+
+**Full Changelog**: https://github.com/mudkipme/MoeMemosAndroid/compare/2.2.0...2.2.1
