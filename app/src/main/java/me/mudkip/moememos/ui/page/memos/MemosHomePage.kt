@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import me.mudkip.moememos.R
 import me.mudkip.moememos.data.model.Account
+import me.mudkip.moememos.data.model.homeHeaderTitle
 import me.mudkip.moememos.ext.navigateSingleTop
 import me.mudkip.moememos.ext.string
 import me.mudkip.moememos.ui.component.SyncStatusBadge
@@ -62,6 +63,7 @@ private fun MemosHomePageContent(
     val memosViewModel = LocalMemos.current
     val userStateViewModel = LocalUserState.current
     val currentAccount by userStateViewModel.currentAccount.collectAsStateWithLifecycle()
+    val accounts by userStateViewModel.accounts.collectAsStateWithLifecycle()
     val syncStatus by memosViewModel.syncStatus.collectAsStateWithLifecycle()
 
     val expandedFab by remember {
@@ -90,7 +92,16 @@ private fun MemosHomePageContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(text = R.string.memos.string) },
+                title = {
+                    Text(
+                        text = homeHeaderTitle(
+                            R.string.memos.string,
+                            accounts.size,
+                            currentAccount,
+                            R.string.local_short.string
+                        )
+                    )
+                },
                 navigationIcon = {
                     if (drawerState != null) {
                         ActionIconButton(label = R.string.menu.string, onClick = { scope.launch { drawerState.open() } }) {

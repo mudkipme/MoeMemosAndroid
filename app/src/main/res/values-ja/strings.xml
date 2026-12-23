@@ -149,4 +149,5 @@
     <string name="switch_to_text_input">テキスト入力に切り替え</string>
     <string name="switch_to_clock_input">時計入力に切り替え</string>
     <string name="clear_date">日時をクリア</string>
+    <string name="local_short">ローカル</string>
 </resources>

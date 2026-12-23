@@ -179,4 +179,5 @@
     <string name="switch_to_text_input">Chuyển sang nhập văn bản</string>
     <string name="switch_to_clock_input">Chuyển sang đồng hồ</string>
     <string name="clear_date">Xóa ngày</string>
+    <string name="local_short">Cục bộ</string>
 </resources>

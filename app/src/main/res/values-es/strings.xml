@@ -206,4 +206,5 @@
     <string name="switch_to_text_input">Cambiar a entrada de texto</string>
     <string name="switch_to_clock_input">Cambiar a entrada de reloj</string>
     <string name="clear_date">Borrar fecha</string>
+    <string name="local_short">Local</string>
 </resources>

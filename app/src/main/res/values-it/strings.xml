@@ -147,4 +147,5 @@
     <string name="switch_to_text_input">Passa all’inserimento testo</string>
     <string name="switch_to_clock_input">Passa all’orologio</string>
     <string name="clear_date">Cancella data</string>
+    <string name="local_short">Locale</string>
 </resources>

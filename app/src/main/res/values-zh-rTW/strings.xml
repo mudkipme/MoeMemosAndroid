@@ -160,4 +160,5 @@
     <string name="switch_to_text_input">切換至文字輸入</string>
     <string name="switch_to_clock_input">切換至時鐘輸入</string>
     <string name="clear_date">清除日期</string>
+    <string name="local_short">本機</string>
 </resources>

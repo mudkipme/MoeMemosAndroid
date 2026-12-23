@@ -147,4 +147,5 @@
     <string name="switch_to_text_input">Metin girişine geç</string>
     <string name="switch_to_clock_input">Saat girişine geç</string>
     <string name="clear_date">Tarihi temizle</string>
+    <string name="local_short">Yerel</string>
 </resources>
