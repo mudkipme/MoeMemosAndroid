@@ -46,9 +46,19 @@
     <string name="save_changes_message">هل تريد حفظ التغييرات قبل الخروج؟</string>
     <string name="save">حفظ</string>
     <string name="discard">تجاهل</string>
+    <string name="bold">غامق</string>
+    <string name="italic">مائل</string>
+    <string name="strikethrough">يتوسطه خط</string>
+    <string name="numbered_list">قائمة مرقمة</string>
+    <string name="bulleted_list">قائمة نقطية</string>
     <string name="add_task">إضافة مهمة</string>
     <string name="add_image">إضافة صورة</string>
     <string name="take_photo">التقاط صورة</string>
+    <string name="comments">التعليقات</string>
+    <string name="write_comment">اكتب تعليقًا</string>
+    <string name="reply">رد</string>
+    <string name="delete_comment">حذف التعليق</string>
+    <string name="delete_comment_confirmation">حذف هذا التعليق وردوده؟</string>
     <string name="post">نشر</string>
     <string name="any_thoughts">اكتب ما يدور في ذهنك…</string>
     <string name="input_login_information">يرجى إدخال بيانات تسجيل الدخول إلى خادم\n[✍️memos](https://github.com/usememos/memos) الخاص بك.</string>
@@ -200,6 +210,14 @@
     <string name="sync_resource_failed">تعذرت مزامنة المورد</string>
     <string name="sync_delete_resource_failed">تعذر حذف المورد من الخادم</string>
     <string name="attachment_upload_failed">تعذر رفع مرفق واحد أو أكثر أثناء المزامنة</string>
+
+    <!-- Quick memo overlay -->
+    <string name="quick_memo">مذكرة سريعة</string>
+    <string name="quick_memo_placeholder">عدّل مذكرتك…</string>
+    <string name="quick_memo_saved">تم الحفظ في Memos</string>
+    <string name="quick_memo_save_failed">تعذر حفظ المذكرة</string>
+    <string name="quick_memo_sign_in_prompt">سجّل الدخول أو أضف حسابًا في Moe Memos لحفظ المذكرات السريعة.</string>
+    <string name="quick_memo_open_app">فتح Moe Memos</string>
     <string name="memo_date">التاريخ والوقت</string>
     <string name="next">التالي</string>
     <string name="select_time">اختر الوقت</string>
